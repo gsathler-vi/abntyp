@@ -1,0 +1,123 @@
+// Exemplo de trabalho acadêmico com o perfil PUC Minas
+//
+// Na raiz do abntyp:  typst compile --root . examples/puc-tcc-exemplo.typ
+//
+// As linhas "ORIENTAÇÃO" lembram regras de escrita que o modelo não confere sozinho.
+
+#import "../src/perfis/puc.typ": *
+
+#show: dados.with(
+  titulo: "Título do trabalho",
+  subtitulo: "subtítulo do trabalho",
+  autor: "Nome do Autor",
+  instituicao: "Pontifícia Universidade Católica de Minas Gerais",
+  programa: "Programa de Pós-Graduação em Exemplo",
+  local: "Belo Horizonte",
+  ano: 2026,
+  natureza: "Dissertação apresentada ao Programa de Pós-Graduação em Exemplo",
+  objetivo: "como requisito parcial para obtenção do título de Mestre em Exemplo.",
+  orientador: "Prof. Dr. Nome do Orientador",
+  // ORIENTAÇÃO: de 3 a 5 palavras-chave.
+  palavras-chave: ("primeira palavra", "segunda palavra", "terceira palavra"),
+)
+#show: normas-abnt
+
+// `puc` vem depois de `normas-abnt`. As siglas são definidas uma vez, aqui.
+#show: puc.with(siglas: (
+  "ABNT": "Associação Brasileira de Normas Técnicas",
+  "IBGE": "Instituto Brasileiro de Geografia e Estatística",
+  "TIC": ("tecnologia da informação e comunicação", "tecnologias da informação e comunicação"),
+))
+
+#capa()
+#folha-rosto()
+
+// ORIENTAÇÃO: resumo em parágrafo único, de 150 a 500 palavras no trabalho acadêmico,
+// com objetivo, método, resultados e conclusões.
+#resumo[
+  Este texto ocupa o lugar do resumo. Ele apresenta o objetivo, o método, os resultados e as conclusões do trabalho em um único parágrafo.
+]
+
+// Uma lista para cada tipo de ilustração; lista sem itens não sai.
+#lista-ilustracoes(titulo: "LISTA DE FIGURAS")
+#lista-ilustracoes(tipo: "grafico", titulo: "LISTA DE GRÁFICOS")
+#lista-quadros()
+#lista-tabelas()
+#lista-siglas() // monta-se com o que foi escrito com #sigla(...)
+#sumario()
+
+= Introdução
+
+// ORIENTAÇÃO: toda seção precisa ter texto. Não ponha um título logo abaixo do outro.
+Na primeira vez, a sigla aparece com o nome completo, como em #sigla("ABNT"). Daí em diante sai sozinha: #sigla("ABNT"). O plural também funciona: #sigla("TIC", plural: true).
+
+== Seção secundária
+
+O título secundário tem só a inicial maiúscula e vai em negrito.
+
+=== Seção terciária
+
+O terciário vai em negrito e itálico.
+
+==== Seção quaternária
+
+O quaternário vai em itálico.
+
+===== Seção quinária
+
+O quinário não tem destaque.
+
+= Desenvolvimento
+
+Os assuntos sem título próprio são divididos em alíneas:
+
++ a primeira alínea começa com letra minúscula e termina com ponto e vírgula;
++ a segunda alínea tem subalíneas:
+  - a subalínea começa com travessão;
+  - a última subalínea também termina com ponto e vírgula, se houver outra alínea depois;
++ a última alínea termina com ponto.
+
+== Equações
+
+Só recebe número a equação que tem rótulo, ou seja, a que o texto menciona. É o caso da @eq:pitagoras.
+
+$ x^2 + y^2 = z^2 $ <eq:pitagoras>
+
+$ (x^2 + y^2) / 5 = n $
+
+== Ilustrações e tabelas
+
+// ORIENTAÇÃO: não escreva endereço eletrônico na fonte da ilustração. Ele vai só na
+// lista de referências. Em produção própria, escreva "Elaborado pelo autor (2026)."
+A @fig:retangulo, o @gra:barras, o @qua:tipos e a @tab:renda mostram os títulos centralizados.
+
+#container(titulo: "Um retângulo", fonte: "Elaborado pelo autor (2026).")[
+  #rect(width: 7cm, height: 2.5cm, fill: luma(230))
+] <fig:retangulo>
+
+#container(titulo: "Três barras", tipo: "grafico", suplemento: "Gráfico", fonte: "Elaborado pelo autor (2026).")[
+  #stack(dir: ltr, spacing: 0.5cm, ..(1.5cm, 2.5cm, 2cm).map(a => align(bottom, rect(width: 1.5cm, height: a, fill: luma(150)))))
+] <gra:barras>
+
+#container(titulo: "Tipos de documento", tipo: "quadro", fonte: "Elaborado pelo autor (2026).")[
+  #quadro(columns: 2, [Tipo], [Norma], [Trabalho acadêmico], [NBR 14724], [Artigo], [NBR 6022])
+] <qua:tipos>
+
+#container(titulo: "Domicílios por faixa de renda (dados fictícios)", tipo: "tabela", fonte: "Elaborado pelo autor (2026).")[
+  #tabela(columns: 3, table.vline(x: 1),
+    [Faixa], [Cidade A], [Cidade B],
+    [Até 1 salário], [10,4], [17,7],
+    [De 1 a 2 salários], [24,2], [20,0],
+    [Mais de 2 salários], [65,4], [62,3],
+  )
+] <tab:renda>
+
+A tabela que não cabe em uma página divide-se sozinha, como na @tab:longa, conforme o #sigla("IBGE").
+
+#container(titulo: "Uma tabela maior que a página (dados fictícios)", tipo: "tabela", fonte: "Elaborado pelo autor (2026).")[
+  #tabela(columns: 2, [Item], [Valor], ..range(1, 61).map(i => ([Item #i], [#(i * 7)])).flatten())
+] <tab:longa>
+
+= Considerações finais
+
+Fim do exemplo.

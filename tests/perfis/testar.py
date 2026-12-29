@@ -1,0 +1,327 @@
+#!/usr/bin/env python3
+"""Testes do perfil PUC Minas. Cada teste cita os IDs da matriz de decisões.
+
+Uso, na raiz do abntyp:
+    uv run --no-project --with pdfplumber python tests/perfis/testar.py
+"""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+
+import pdfplumber
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+RAIZ = os.path.dirname(os.path.dirname(AQUI))
+MARGEM = 3.0  # cm
+IMPORTA = '#import "/src/perfis/puc.typ": *\n'
+
+
+def cm(pt):
+    return pt * 2.54 / 72
+
+
+def perto(a, b, tol=0.05):
+    return abs(a - b) <= tol
+
+
+def compila(origem, destino):
+    r = subprocess.run(["typst", "compile", "--root", RAIZ, origem, destino], capture_output=True, text=True)
+    assert r.returncode == 0, f"não compilou {origem}:\n{r.stderr}"
+    assert "did not converge" not in r.stderr, f"não estabilizou {origem}:\n{r.stderr}"
+
+
+def linhas(pagina):
+    """Linhas da página: texto, posição em cm, tamanho e fonte da primeira e da última palavra."""
+    por_base = {}
+    for p in pagina.extract_words(extra_attrs=["fontname", "size"]):
+        por_base.setdefault(round(p["bottom"]), []).append(p)
+    saida = []
+    for _, ps in sorted(por_base.items()):
+        ps.sort(key=lambda p: p["x0"])
+        saida.append({
+            "t": " ".join(p["text"] for p in ps),
+            "x0": cm(ps[0]["x0"]), "x1": cm(ps[-1]["x1"]), "base": ps[0]["bottom"],
+            "tam": ps[0]["size"], "fonte": ps[0]["fontname"], "fonte_fim": ps[-1]["fontname"], "ps": ps,
+        })
+    return saida
+
+
+def acha(pdf, inicio, pagina=None):
+    paginas = [pdf.pages[pagina]] if pagina is not None else pdf.pages
+    for pg in paginas:
+        for l in linhas(pg):
+            if l["t"].startswith(inicio):
+                return l
+    raise AssertionError(f"linha não encontrada: {inicio!r}")
+
+
+def estilo(fonte):
+    f = fonte.lower()
+    return ("bold" in f, "italic" in f)
+
+
+def pagina_com(pdf, trecho):
+    for i, pg in enumerate(pdf.pages):
+        if trecho in (pg.extract_text() or ""):
+            return i
+    raise AssertionError(f"página não encontrada: {trecho!r}")
+
+
+NIVEIS = [("PRIMÁRIA", (True, False)), ("Secundária", (True, False)), ("Terciária", (True, True)),
+          ("Quaternária", (False, True)), ("Quinária", (False, False))]
+
+
+def testa_secoes(pdf, artigo):
+    """G09-G12: destaque dos títulos; G13: segunda linha sob o título."""
+    i = pagina_com(pdf, "Texto da quinária")
+    num = "1"
+    for nome, esperado in NIVEIS:
+        l = acha(pdf, f"{num} {nome}", i)
+        assert estilo(l["fonte"]) == estilo(l["fonte_fim"]) == esperado, f"{nome}: {l['fonte']}"
+        num += ".1"
+    a, b = acha(pdf, "1.2 Secundária com", i), acha(pdf, "linha da página", i)
+    assert perto(b["x0"], cm(a["ps"][1]["x0"])), "segunda linha do título fora do alinhamento"
+
+
+def testa_sumario(pdf, artigo):
+    """G28: destaque igual ao das seções; G29: espaço simples e linha em branco; G30: página regular."""
+    if artigo:
+        return
+    i = pagina_com(pdf, "SUMÁRIO")
+    num, entradas = "1", []
+    for nome, esperado in NIVEIS:
+        l = acha(pdf, f"{num} {nome}", i)
+        assert estilo(l["fonte"]) == esperado, f"sumário, {nome}: {l['fonte']}"
+        assert estilo(l["fonte_fim"]) == (False, False), f"sumário, página de {nome} com destaque"
+        entradas.append(l)
+        num += ".1"
+    for a, b in zip(entradas, entradas[1:]):
+        assert perto(b["base"] - a["base"], 13.8, 0.6), "sumário sem espaço simples"
+    antes = acha(pdf, "uma linha da página", i)
+    prim = acha(pdf, "2 ILUSTRAÇÕES", i)
+    assert perto(prim["base"] - antes["base"], 27.6, 0.6), "falta a linha em branco antes da primária"
+    ref = acha(pdf, "REFERÊNCIAS", i)
+    assert perto(ref["x0"], cm(prim["ps"][1]["x0"])), "G31: pós-textual fora da coluna de títulos"
+
+
+def testa_alineas(pdf, artigo):
+    """G22-G24: letra a 0,63 e texto a 1,27 cm; travessão a 1,27 e texto a 1,9 cm."""
+    i = pagina_com(pdf, "primeira alínea")
+    for inicio, marca, texto in [("a) primeira", 0.635, 1.27), ("— subalínea com", 1.27, 1.905),
+                                 ("— terceiro", 1.905, 2.54), ("— subalínea numerada", 1.27, 1.905),
+                                 ("d) quarta", 0.635, 1.27)]:
+        l = acha(pdf, inicio, i)
+        assert perto(l["x0"] - MARGEM, marca), f"{inicio}: marcador a {l['x0'] - MARGEM:.2f} cm"
+        assert perto(cm(l["ps"][1]["x0"]) - MARGEM, texto), f"{inicio}: texto fora do lugar"
+    assert perto(acha(pdf, "alinhamento da segunda", i)["x0"] - MARGEM, 1.27)
+
+
+def testa_titulos_ilustracao(pdf, artigo):
+    """G33: centralizado; G34: à esquerda no artigo; G35: travessão longo."""
+    for inicio in ("Figura 1 — Retângulo", "Tabela 1 — Curta", "Tabela 2 — Longa"):
+        l = acha(pdf, inicio, pagina_com(pdf, "Figura 1 — Retângulo"))
+        if artigo:
+            assert perto(l["x0"], MARGEM), f"{inicio}: não está à esquerda"
+        else:
+            assert perto((l["x0"] + l["x1"]) / 2, 11.0), f"{inicio}: não está centralizado"
+
+
+def testa_tabela_longa(pdf, artigo):
+    """G45: título e cabeçalho em cada página, as três palavras no alto e o fecho só no fim."""
+    ini = pagina_com(pdf, "(continua)")
+    fim = pagina_com(pdf, "(conclusão)")
+    assert fim > ini + 1, "o teste precisa de pelo menos três páginas"
+    for i in range(ini, fim + 1):
+        palavra = "(continua)" if i == ini else "(conclusão)" if i == fim else "(continuação)"
+        texto = pdf.pages[i].extract_text()
+        assert texto.count("Tabela 2 — Longa") == 1, f"p. {i + 1}: título repetido ou ausente"
+        assert texto.count("Coluna A Coluna B") == 1, f"p. {i + 1}: sem cabeçalho"
+        assert len(re.findall(r"\(contin|\(conclus", texto)) == 1 and palavra in texto, f"p. {i + 1}: falta {palavra}"
+        t, p, c = acha(pdf, "Tabela 2", i), acha(pdf, palavra, i), acha(pdf, "Coluna A", i)
+        assert t["base"] < p["base"] < c["base"], f"p. {i + 1}: ordem errada no alto da tabela"
+        ultima = [l for l in linhas(pdf.pages[i]) if re.match(r"a\d+ b\d+$", l["t"])][-1]
+        # Traços com a largura da tabela, abaixo da última linha
+        tracos = [t for t in pdf.pages[i].lines + pdf.pages[i].rects
+                  if t["width"] > 40 and t["top"] > ultima["base"] - 2]
+        assert bool(tracos) == (i == fim), f"p. {i + 1}: traço de fecho no lugar errado"
+    achados = re.findall(r"a(\d+) b\1\b", "\n".join(pg.extract_text() for pg in pdf.pages))
+    assert achados == [str(n) for n in range(90)], "linhas da tabela perdidas ou repetidas"
+
+
+def testa_tabela_curta(pdf, artigo):
+    """G43: aceita traço vertical; tabela de uma página não recebe palavra."""
+    pg = pdf.pages[pagina_com(pdf, "Tabela 1 — Curta") if artigo else pagina_com(pdf, "Alfa Beta")]
+    verticais = [t for t in pg.lines + pg.rects + pg.curves if t["height"] > 10 and t["width"] < 2]
+    assert verticais, "traço vertical da tabela não apareceu"
+
+
+def testa_fonte_da_tabela(pdf, artigo):
+    """G38: a fonte começa na margem esquerda da tabela."""
+    pg = pdf.pages[pagina_com(pdf, "(conclusão)")]
+    borda = min(t["x0"] for t in pg.lines + pg.rects if t["width"] > 40)
+    fonte = [l for l in linhas(pg) if l["t"] == "Fonte: o autor"][0]
+    assert perto(fonte["x0"], cm(borda)), f"fonte a {fonte['x0']:.2f} cm, tabela a {cm(borda):.2f} cm"
+    assert perto(fonte["tam"], 10, 0.1)
+
+
+def testa_equacoes(pdf, artigo):
+    """G46: só a rotulada leva número, à direita; G47: na margem esquerda."""
+    pgs = [pdf.pages[pagina_com(pdf, "Equações:")]]
+    nums = [w for pg in pgs for w in pg.extract_words() if re.fullmatch(r"\(\d\)", w["text"])]
+    assert [w["text"] for w in nums] == ["(1)", "(2)"], [w["text"] for w in nums]
+    assert all(perto(cm(w["x1"]), 19.0) for w in nums), "número da equação fora da margem direita"
+    corpo = [c for c in pgs[0].chars if "Math" in c["fontname"]]
+    assert perto(cm(min(c["x0"] for c in corpo)), MARGEM, 0.08), "equação fora da margem esquerda"
+    acha(pdf, "A Equação 1 e a Equação 2")
+
+
+def testa_siglas(pdf, artigo):
+    """G48: nome completo só na primeira vez; títulos com a sigla; lista automática."""
+    corpo = re.sub(r"\s+", " ", " ".join(pg.extract_text() for pg in pdf.pages))
+    assert "Texto da Associação Brasileira de Normas Técnicas (ABNT) e outra vez ABNT." in corpo
+    assert "As organizações não governamentais (ONGs) e a ONG." in corpo
+    assert "1 PRIMÁRIA COM ABNT" in corpo
+    assert corpo.count("(ABNT)") == 1
+    if not artigo:
+        assert "Resumo com Sistema Único de Saúde (SUS) e de novo SUS." in corpo
+        assert "O Sistema Único de Saúde (SUS)." in corpo, "a contagem deve recomeçar na Introdução"
+        lista = pdf.pages[pagina_com(pdf, "LISTA DE ABREVIATURAS")].extract_text()
+        assert re.search(r"ABNT Associação.*ONG organização.*SUS Sistema", lista, re.S), lista
+
+
+# --- Casos avulsos -----------------------------------------------------------
+
+AVULSOS = {
+    "titulo_no_pe": ("""#show: normas-abnt
+#show: puc
+= Um
+#v(1fr)
+#block(height: 21.9cm)[x]
+== Sozinho não
+#lorem(40)
+""", lambda pdf: "Sozinho não" not in pdf.pages[0].extract_text() and "Lorem" in pdf.pages[1].extract_text()),
+    "tabela_no_pe": ("""#show: normas-abnt
+#show: puc
+= Um
+#block(height: 20.8cm)[x]
+#container(titulo: "Tit", tipo: "tabela", fonte: "eu")[#tabela(columns: 1, [Cab], [um], [dois])]
+""", lambda pdf: "Tit" not in pdf.pages[0].extract_text() and "contin" not in pdf.pages[1].extract_text()),
+    **{f"longa_a_{h}cm": (f"""#show: normas-abnt
+#show: puc
+= Um
+#block(height: {h}cm)[x]
+#container(titulo: "Tit", tipo: "tabela", fonte: "eu")[#tabela(columns: 1, [Cab], ..range(70).map(i => [l#i]))]
+""", lambda pdf: [w for p in pdf.pages for w in re.findall(r"\(\w+\)", p.extract_text())][0] == "(continua)"
+        and all((" " + p.extract_text()).count("Tit") == p.extract_text().count("Cab") for p in pdf.pages)
+        and "(conclusão)" in [p for p in pdf.pages if "Cab" in p.extract_text()][-1].extract_text()) for h in (5, 18, 19.5, 20, 20.5, 21, 21.5, 22)},
+    "largura_e_quadro": ("""#show: normas-abnt
+#show: puc
+= Um
+#container(titulo: "T", tipo: "tabela", fonte: "eu")[#tabela(columns: 2, [Alfa], [Beta])]
+#block(height: 19.3cm)[x]
+#container(titulo: "Q", tipo: "quadro", fonte: "eu")[#quadro(columns: 1, [um], [dois], [tres])]
+""", lambda pdf: max(t["width"] for t in pdf.pages[0].lines + pdf.pages[0].rects) < 120
+        and "Quadro" not in pdf.pages[0].extract_text() and "um\ndois\ntres" in pdf.pages[1].extract_text()),
+    "tracos_proprios": ("""#show: normas-abnt
+#show: puc
+= Um
+#container(titulo: "T", tipo: "tabela", fonte: "eu")[#tabela(columns: 1, table.hline(),
+  table.header([Cab]), table.hline(), ..range(60).map(i => [l#i]), table.hline())]
+""", lambda pdf: all("Cab" in p.extract_text() for p in pdf.pages[:2]) and "(conclusão)" in pdf.pages[1].extract_text()),
+    "frente_verso": ("""#show: normas-abnt.with(frente-verso: true)
+#show: puc
+#sumario()
+= Um
+Texto.
+= Dois
+#container(titulo: "T", tipo: "tabela", fonte: "eu")[#tabela(columns: 1, [Cab], ..range(60).map(i => [l#i]))]
+""", lambda pdf: "2 DOIS" in pdf.pages[4].extract_text()),
+    "todas_equacoes": ("""#show: normas-abnt
+#show: puc.with(numerar-equacoes: "todas")
+= Um
+$ a $
+$ b $
+""", lambda pdf: "(2)" in pdf.pages[0].extract_text()),
+    "projeto": ("""#show: projeto-pesquisa.with(titulo: "P", autor: "A")
+#show: puc.with(documento: "projeto")
+= Um
+== Dois
+Texto.
+""", lambda pdf: any("1.1 Dois" in (p.extract_text() or "") for p in pdf.pages)),
+    "relatorio": ("""#show: relatorio.with(titulo: "R", autores: ("A",))
+#show: puc.with(documento: "relatorio")
+= Um
+== Dois
+Texto.
+""", lambda pdf: any("1.1 Dois" in (p.extract_text() or "") for p in pdf.pages)),
+    "quadro_no_artigo": ("""#show: artigo.with(titulo: "A", autores: ((name: "B"),))
+#show: puc.with(documento: "artigo")
+= Um
+#container(titulo: "Q", tipo: "quadro", fonte: "eu")[#quadro(columns: 2, [Alfa], [Beta])]
+""", lambda pdf: perto(acha(pdf, "Quadro 1")["x0"], MARGEM) and perto(acha(pdf, "Fonte: eu")["x0"], MARGEM)),
+}
+
+
+def erro_de_sigla(tmp):
+    """G48: sigla sem definição interrompe com mensagem clara."""
+    f = os.path.join(AQUI, "_tmp_sigla.typ")
+    try:
+        open(f, "w").write(IMPORTA + '#show: normas-abnt\n#show: puc\n= Um\n#sigla("XYZ")\n')
+        r = subprocess.run(["typst", "compile", "--root", RAIZ, f, os.path.join(tmp, "s.pdf")], capture_output=True, text=True)
+        assert r.returncode != 0 and "falta o nome completo" in r.stderr, r.stderr
+    finally:
+        os.path.exists(f) and os.remove(f)
+
+
+def avulso(nome, tmp):
+    fonte, confere = AVULSOS[nome]
+    f = os.path.join(AQUI, f"_tmp_{nome}.typ")
+    try:
+        open(f, "w").write(IMPORTA + fonte)
+        compila(f, os.path.join(tmp, nome + ".pdf"))
+    finally:
+        os.path.exists(f) and os.remove(f)
+    with pdfplumber.open(os.path.join(tmp, nome + ".pdf")) as pdf:
+        assert confere(pdf), "resultado diferente do esperado:\n" + "\n---\n".join(p.extract_text() or "" for p in pdf.pages)
+
+
+def main():
+    falhas = 0
+
+    def roda(nome, f, *a):
+        nonlocal falhas
+        try:
+            f(*a)
+            print(f"  [OK] {nome}")
+        except Exception as e:
+            falhas += 1
+            print(f"  [FALHA] {nome}: {type(e).__name__}: {e}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        for doc in ("geral", "artigo"):
+            destino = os.path.join(tmp, doc + ".pdf")
+            try:
+                compila(os.path.join(AQUI, f"puc_{doc}.typ"), destino)
+            except AssertionError as e:
+                falhas += 1
+                print(f"  [FALHA] {doc}: {e}")
+                continue
+            with pdfplumber.open(destino) as pdf:
+                for nome, f in list(globals().items()):
+                    if nome.startswith("testa_"):
+                        roda(f"{doc}: {nome[6:]}", f, pdf, doc == "artigo")
+        with ThreadPoolExecutor(4) as ex:
+            list(ex.map(lambda n: roda(n, avulso, n, tmp), AVULSOS))
+        roda("sigla sem definição", erro_de_sigla, tmp)
+        for f in sorted(os.listdir(os.path.join(RAIZ, "examples"))):
+            if f.startswith("puc-") and f.endswith(".typ"):
+                roda("examples/" + f, compila, os.path.join(RAIZ, "examples", f), os.path.join(tmp, f + ".pdf"))
+    print("\nTodos os testes do perfil passaram." if not falhas else f"\n{falhas} teste(s) do perfil falharam.")
+    sys.exit(1 if falhas else 0)
+
+
+if __name__ == "__main__":
+    main()
