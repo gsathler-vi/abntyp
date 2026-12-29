@@ -169,13 +169,38 @@ def testa_fonte_da_tabela(pdf, artigo):
 
 def testa_equacoes(pdf, artigo):
     """G46: só a rotulada leva número, à direita; G47: na margem esquerda."""
-    pgs = [pdf.pages[pagina_com(pdf, "Equações:")]]
+    i = pagina_com(pdf, "Equações:")
+    pgs = pdf.pages[i:pagina_com(pdf, "A Equação 1 e a Equação 2") + 1]
     nums = [w for pg in pgs for w in pg.extract_words() if re.fullmatch(r"\(\d\)", w["text"])]
     assert [w["text"] for w in nums] == ["(1)", "(2)"], [w["text"] for w in nums]
     assert all(perto(cm(w["x1"]), 19.0) for w in nums), "número da equação fora da margem direita"
-    corpo = [c for c in pgs[0].chars if "Math" in c["fontname"]]
+    corpo = [c for pg in pgs for c in pg.chars if "Math" in c["fontname"]]
     assert perto(cm(min(c["x0"] for c in corpo)), MARGEM, 0.08), "equação fora da margem esquerda"
     acha(pdf, "A Equação 1 e a Equação 2")
+
+
+def confere_espacos(pdf, passo):
+    """G50: linha em branco antes e depois de cada elemento visual."""
+    ls = [l for pg in pdf.pages for l in linhas(pg)]
+    pos = {l["t"]: l["base"] for l in reversed(ls)}  # vale a primeira vez que a linha aparece
+    altura = {l["t"]: l["tam"] for l in ls}
+
+    def base(t):  # linha de base (o "bottom" do pdfplumber inclui a descendente da fonte)
+        return pos[t] - 0.216 * altura[t]
+
+    for a, b in [("antes da figura", "Figura 1 — F"), ("Fonte: f1", "entre figura e tabela"),
+                 ("entre figura e tabela", "Tabela 1 — T"), ("Fonte: t1", "entre tabela e quadro"),
+                 ("entre tabela e quadro", "Quadro 1 — Q"), ("Fonte: q1", "Gráfico 1 — G"),
+                 ("Fonte: g1", "depois do gráfico"), ("antes da longa", "Tabela 2 — L")]:
+        d = base(b) - base(a) + 0.7 * (12 - altura[b])  # o vão vai até o alto da linha de baixo
+        assert perto(d, passo, 0.7), f"{a} -> {b}: {d:.1f} pt em vez de {passo}"
+    eq = [c for pg in pdf.pages for c in pg.chars if "Math" in c["fontname"]]
+    y = base("depois da equação") - (max(c["bottom"] for c in eq))
+    assert y > passo * 0.5, f"equação colada no texto de baixo: {y:.1f} pt"
+    assert base("antes da equação") + passo * 0.5 < min(c["bottom"] for c in eq), "equação colada no texto de cima"
+    pagina_com(pdf, "(conclusão)")
+    assert perto(base("depois da longa") - base("Fonte: l1"), passo, 0.7)
+    return True
 
 
 def testa_siglas(pdf, artigo):
@@ -193,6 +218,26 @@ def testa_siglas(pdf, artigo):
 
 
 # --- Casos avulsos -----------------------------------------------------------
+
+ESPACOS = """= Um
+#set par(first-line-indent: 0pt)
+antes da figura
+#container(titulo: "F", fonte: "f1")[#rect(width: 4cm, height: 1cm)]
+entre figura e tabela
+#container(titulo: "T", tipo: "tabela", fonte: "t1")[#tabela(columns: 1, [A], [B])]
+entre tabela e quadro
+#container(titulo: "Q", tipo: "quadro", fonte: "q1")[#quadro(columns: 5cm, [C])]
+#container(titulo: "G", tipo: "grafico", suplemento: "Gráfico", fonte: "g1")[#rect(width: 4cm, height: 1cm)]
+depois do gráfico
+
+antes da equação
+$ x $
+depois da equação
+#pagebreak()
+antes da longa
+#container(titulo: "L", tipo: "tabela", fonte: "l1")[#tabela(columns: 1, [Cab], ..range(60).map(i => [l#i]))]
+depois da longa
+"""
 
 AVULSOS = {
     "titulo_no_pe": ("""#show: normas-abnt
@@ -239,6 +284,9 @@ Texto.
 = Dois
 #container(titulo: "T", tipo: "tabela", fonte: "eu")[#tabela(columns: 1, [Cab], ..range(60).map(i => [l#i]))]
 """, lambda pdf: "2 DOIS" in pdf.pages[4].extract_text()),
+    "espacos": ("#show: normas-abnt\n#show: puc\n" + ESPACOS, lambda pdf: confere_espacos(pdf, 41.4)),
+    "espacos_simples": ('#show: relatorio.with(titulo: "R", autores: ("A",))\n#show: puc.with(documento: "relatorio")\n' + ESPACOS,
+                        lambda pdf: confere_espacos(pdf, 27.6)),
     "todas_equacoes": ("""#show: normas-abnt
 #show: puc.with(numerar-equacoes: "todas")
 = Um

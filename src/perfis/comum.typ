@@ -4,7 +4,7 @@
 // as linhas da matriz de decisões. O que não aparece aqui fica como no abntyp.
 // Use `puc.typ`, que reúne este arquivo e o abntyp inteiro.
 
-#import "../core/setup.typ": _abnt-titulo, _titulo-sticky
+#import "../core/setup.typ": _abnt-titulo, _titulo-sticky, _vao
 #import "../core/page.typ": abre-anverso, abnt-fator-titulo
 #import "../core/spacing.typ": abnt-leading, abnt-top-edge, abnt-bottom-edge
 #import "../core/lists.typ": numeracao-enum
@@ -145,6 +145,9 @@
 // Ilustrações, quadros e tabelas
 // ---------------------------------------------------------------------------
 
+// Uma linha em branco na entrelinha do documento, a mesma dos títulos [G50] (dentro de `context`).
+#let _linha-em-branco() = _vao(abnt-fator-titulo.get())
+
 // Largura e altura da área de texto da página atual (chamar dentro de `context`).
 #let _area-de-texto() = {
   let m = page.margin
@@ -214,10 +217,18 @@
 // vai à esquerda, como nos modelos da PUC, para o título acompanhar a margem dela.
 #let _regras-ilustracoes(body, lado: center) = {
   _lado-ilustracao.update(lado)
+  // Uma linha em branco antes e depois [G50]. O espaço vai num bloco em volta, e não em
+  // `set block`, que mudaria também os blocos de dentro da ilustração.
   show figure: it => {
     if it.kind == "parte" { return it }
     set align(lado)
-    it
+    context {
+      let vao = _linha-em-branco()
+      if it.placement == none { block(width: 100%, above: vao, below: vao, it) } else {
+        set place(clearance: vao)
+        it
+      }
+    }
   }
   // Só se divide a tabela maior que a página (IBGE cap. 8) [G45]; a que cabe em uma página
   // fica inteira, com título e fonte, e vai para a seguinte se for preciso. O quadro também.
@@ -228,7 +239,8 @@
       show <puc-tabela>: _tabela-dividida.with(titulo: it.caption, lado: lado)
       it
     } else if it.placement == none {
-      block(breakable: false, width: 100%, inteira)
+      let vao = _linha-em-branco()
+      block(breakable: false, width: 100%, above: vao, below: vao, inteira)
     } else { inteira }
   }
   show figure.where(kind: table): inteira-se-couber
@@ -295,6 +307,11 @@
   )
   set math.equation(numbering: if numerar == "nenhuma" { none } else { "(1)" })
   show math.equation.where(block: true): set align(left)
+  // Uma linha em branco antes e depois [G50]
+  show math.equation.where(block: true): it => context {
+    set block(spacing: _linha-em-branco())
+    it
+  }
   show math.equation.where(block: true): it => {
     if numerar != "rotuladas" or it.numbering == none or it.has("label") { return it }
     // Sem rótulo: sai sem número e não gasta a contagem
