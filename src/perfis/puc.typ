@@ -12,6 +12,7 @@
 
 #import "../../lib.typ": *
 #import "comum.typ": *
+#import "elementos.typ": *
 
 /// Aplica as regras da PUC Minas.
 /// - documento: "trabalho" (padrão), "projeto", "relatorio" ou "artigo"
@@ -40,3 +41,4 @@
 // Outros nomes que o abntyp dá às mesmas funções
 #let abnt-outline(espacamento: auto) = sumario(espacamento: espacamento, quebra: false)
 #let siglas = lista-siglas
+#let rosto = folha-rosto

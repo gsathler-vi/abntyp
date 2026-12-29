@@ -251,16 +251,26 @@
   body
 }
 
-/// Igual ao `container()` do abntyp. Na tabela, a fonte e as notas começam na margem esquerda
+// Nome escrito no título de cada tipo de ilustração, para a lista do tipo sair certa [T27].
+#let _nomes-de-tipo = (
+  "desenho": "Desenho", "esquema": "Esquema", "fluxograma": "Fluxograma", "fotografia": "Fotografia",
+  "grafico": "Gráfico", "mapa": "Mapa", "organograma": "Organograma", "planta": "Planta",
+  "retrato": "Retrato",
+)
+
+/// Igual ao `container()` do abntyp, com duas diferenças. O nome da ilustração vem do tipo:
+/// `tipo: "grafico"` escreve "Gráfico 1" (também "mapa", "fotografia", "fluxograma",
+/// "organograma", "esquema", "desenho", "planta" e "retrato") [T27]. E, na tabela, a fonte e as notas começam na margem esquerda
 /// da própria tabela [G38]; no abntyp, começam na margem da página.
 #let container(
-  body, tipo: "imagem", fonte: auto, origem: none, explicacao: none, nota: none, ..args,
+  body, tipo: "imagem", suplemento: auto, fonte: auto, origem: none, explicacao: none, nota: none, ..args,
 ) = {
+  let suplemento = if suplemento == auto and type(tipo) == str { _nomes-de-tipo.at(tipo, default: auto) } else { suplemento }
   let origem = if fonte not in (auto, none) { fonte } else { origem }
   let sem-fonte = fonte == auto and origem == none // o abntyp para e explica
   if tipo not in ("tabela", table) or sem-fonte {
     return _figures.container(
-      body, tipo: tipo, fonte: fonte, origem: origem, explicacao: explicacao, nota: nota, ..args,
+      body, tipo: tipo, suplemento: suplemento, fonte: fonte, origem: origem, explicacao: explicacao, nota: nota, ..args,
     )
   }
   let rodape = context {
@@ -274,7 +284,7 @@
     if explicacao != none { linha(0.4em, explicacao) }
     if nota != none { linha(0.4em, [Nota: #nota]) }
   }
-  _figures.container({ body; rodape }, tipo: tipo, fonte: none, ..args)
+  _figures.container({ body; rodape }, tipo: tipo, suplemento: suplemento, fonte: none, ..args)
 }
 
 /// Tabela IBGE. Aceita tudo o que a `tabela()` do abntyp aceita. Se for maior que a página,

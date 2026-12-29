@@ -239,7 +239,153 @@ antes da longa
 depois da longa
 """
 
+DADOS = """#show: dados.with(titulo: "Título", subtitulo: "sub do título", autor: %s, instituicao: "Universidade X",
+  programa: "Programa Y", local: "Belo Horizonte", ano: 2026, natureza: "Tese da Universidade X", orientador: "Prof. Z"%s)
+#show: normas-abnt
+#show: puc
+"""
+
+
+def confere_capa(pdf, autores, centro=True):
+    """T01-T06: destaques, ordem e título no meio da altura, com qualquer número de autores."""
+    ls = linhas(pdf.pages[0])
+    t = [l["t"] for l in ls]
+    assert t[:2] == ["UNIVERSIDADE X", "Programa Y"] and t[-2:] == ["Belo Horizonte", "2026"], t
+    assert t[2:2 + len(autores)] == autores, t
+    tit = [l for l in ls if l["t"] == "TÍTULO: sub do título"][0]
+    assert estilo(tit["fonte"]) == estilo(tit["fonte_fim"]) == (True, False)
+    assert all(estilo(l["fonte"]) == (False, False) for l in ls if l is not tit), "só o título leva negrito"
+    assert all(perto((l["x0"] + l["x1"]) / 2, 11.0) for l in ls), "capa fora do centro"
+    meio = cm(tit["base"] - 6.5)  # meio da linha do título
+    alvo = 3 + 24.7 / 2
+    assert perto(meio, alvo, 0.15) if centro else meio > alvo, f"título a {meio:.2f} cm (centro: {alvo:.2f})"
+    assert perto(cm(ls[-1]["base"]), 27.7, 0.2), "ano fora do pé da página"
+    if len(autores) == 1:  # autor no meio do espaço entre a instituição e o título
+        cima, baixo = ls[2]["base"] - ls[1]["base"], tit["base"] - ls[2]["base"]
+        assert abs(cima - baixo) < 6, f"autor fora do meio: {cima:.0f} e {baixo:.0f} pt"
+    return True
+
+
+def confere_rosto(pdf):
+    """T03-T05, T09 na folha de rosto; T04, T16-T18 na de aprovação."""
+    r, a = linhas(pdf.pages[1]), linhas(pdf.pages[2])
+    assert [l["t"] for l in r] == ["Nome Um", "Nome Dois", "TÍTULO: sub do título", "Tese da Universidade X",
+                                   "Orientador: Prof. Z", "Belo Horizonte", "2026"], [l["t"] for l in r]
+    assert perto(cm(r[0]["base"]), 3.35, 0.15), f"autor fora do alto da folha: {cm(r[0]['base']):.2f}"
+    assert perto(r[3]["x0"], 11.0), "natureza sem o recuo de 8 cm"
+    t = [l["t"] for l in a]
+    assert "Prof. Dr. Fulano - PUC Minas (Orientador)" in t and "Texto pronto" in t, t
+    assert not any("BANCA" in x or "Aprovada" in x for x in t), t
+    assert t[-1] == "Belo Horizonte, 10 de março de 2026" and cm(a[-1]["base"]) > 27.3, t
+    assert re.match(r"Belo Horizonte, _+ de _+ de _+$", linhas(pdf.pages[3])[-1]["t"]), linhas(pdf.pages[3])[-1]["t"]
+    return True
+
+
+def confere_errata(pdf):
+    """T15: cabeçalho em negrito e células centralizadas em colunas iguais."""
+    ls = {l["ps"][0]["text"]: l for l in linhas(pdf.pages[0])}
+    for l, negrito in ((ls["Folha"], True), (ls["16"], False)):
+        assert estilo(l["fonte"])[0] == negrito
+    assert perto((ls["16"]["ps"][0]["x0"] + ls["16"]["ps"][0]["x1"]) / 2 * 2.54 / 72, 3 + 2, 0.06), "célula não centralizada"
+    return True
+
+
+def confere_listas(pdf):
+    """T27: uma lista por tipo, sem repetir a de quadros."""
+    t = [linhas(p)[0]["t"] for p in pdf.pages[:5]]
+    assert t == ["LISTA DE FIGURAS", "LISTA DE GRÁFICOS", "LISTA DE QUADROS", "LISTA DE IMAGENS", "LISTA DE TABELAS"], t
+    assert "Gráfico 1 —" in pdf.pages[1].extract_text()
+    return True
+
+
+def confere_glossario(pdf):
+    """T34: espaço simples nos termos e uma linha em branco entre eles."""
+    ls = linhas(pdf.pages[-1])
+    i = [k for k, l in enumerate(ls) if l["t"].startswith("Abc:")][0]
+    assert estilo(ls[i]["fonte"])[0] and perto(ls[i + 1]["base"] - ls[i]["base"], 13.8, 0.6)
+    z = [l for l in ls if l["t"].startswith("Zeta:")][0]
+    antes = ls[ls.index(z) - 1]
+    assert perto(z["base"] - antes["base"], 27.6, 0.6), z["base"] - antes["base"]
+    return True
+
+
+def confere_indice(pdf, colunas):
+    """T37-T42: título, página própria, sumário, hífen e cabeçalho repetido em toda quebra."""
+    assert "ÍNDICE DE ASSUNTOS" in pdf.pages[0].extract_text(), "índice fora do sumário"
+    pg = [i for i, p in enumerate(pdf.pages) if i and "ÍNDICE DE ASSUNTOS" in p.extract_text()][0]
+    assert "Mulher" not in pdf.pages[pg - 1].extract_text(), "índice sem página própria"
+    vistos = []
+    for p in pdf.pages[pg:]:
+        larg = (p.width - (3 + 2) * 72 / 2.54) / colunas
+        for c in range(colunas):
+            x = 3 * 72 / 2.54 + c * larg
+            ls = [l["t"] for l in linhas(p.crop((x - 2, 75, min(x + larg, p.width), p.height)))]
+            ls = [l for l in ls if "ÍNDICE" not in l and "ASSUNTOS" not in l]
+            if ls and ls[0].startswith("sub"):
+                raise AssertionError(f"coluna sem o cabeçalho repetido: {ls[:2]}")
+            vistos += re.findall(r"^sub(\d+)", "\n".join(ls), re.M)
+    assert vistos == [str(n) for n in range(100, 230)], "subcabeçalhos perdidos ou fora de ordem"
+    assert any("Mulher, 2-4, 6" in p.extract_text() for p in pdf.pages[pg:])
+    assert not any(l["t"] in ("G", "M") for p in pdf.pages[pg:] for l in linhas(p)), "letra separadora"
+    return True
+
+
+INDICE = """#show: normas-abnt
+#show: puc
+#sumario()
+= Um
+a #idx("Mulher") #for i in range(130) { idx("%s", subtermo: "sub" + str(100 + i)) }
+#pagebreak()
+b #idx("Mulher")
+#pagebreak()
+c #idx("Mulher")
+#pagebreak()
+d
+#pagebreak()
+e #idx("Mulher")
+#indice-assuntos(colunas: %d)
+"""
+
 AVULSOS = {
+    **{f"capa_{n}_autores": (DADOS % ("(" + ", ".join(f'"Nome {i}"' for i in range(n)) + ",)", "") + "#capa()\nx",
+                             lambda pdf, n=n: confere_capa(pdf, [f"Nome {i}" for i in range(n)], n < 14)) for n in (1, 2, 4, 8, 14)},
+    "capa_autor_em_texto": (DADOS % ('"Nome Só"', "") + "#capa()\nx", lambda pdf: confere_capa(pdf, ["Nome Só"])),
+    "capa_com_volume": (DADOS % ('"Nome Só"', ", volume: 2") + "#capa()\nx", lambda pdf: "v. 2" in pdf.pages[0].extract_text()),
+    "rosto_e_aprovacao": (DADOS % ('("Nome Um", "Nome Dois")', "") + """#capa()
+#folha-rosto()
+#folha-aprovacao(data: datetime(year: 2026, month: 3, day: 10), banca: (
+  (titulacao: "Prof. Dr.", nome: "Fulano", instituicao: "PUC Minas", funcao: "Orientador"), "Texto pronto"))
+#folha-aprovacao(banca: ("A",) * 6)
+= Um
+""", confere_rosto),
+    "contagem": (DADOS % ('"A"', "") + "#capa()\n#folha-rosto()\n#folha-aprovacao(banca: ())\n= Um\nx",
+                 lambda pdf: linhas(pdf.pages[3])[0]["t"] == "3"),
+    "errata": ("""#show: normas-abnt
+#show: puc
+#errata(referencia: [Ref.], itens: ((folha: 16, linha: 10, errado: "a", correto: "b"),))
+= Um
+""", confere_errata),
+    "listas_por_tipo": ("""#show: normas-abnt
+#show: puc
+#lista-ilustracoes()
+#lista-quadros()
+#lista-tabelas()
+= Um
+#let c(..a) = container(titulo: "T", fonte: "eu", ..a)[#rect(width: 5cm)]
+#c()
+#c(tipo: "grafico")
+#c(tipo: "quadro")
+#c(tipo: "imagem-puc", suplemento: "Imagem")
+#c(tipo: "tabela")
+""", confere_listas),
+    "glossario": ("""#show: normas-abnt
+#show: puc
+= Um
+x
+#glossario(("Zeta": "fim.", "Abc": lorem(30)))
+""", confere_glossario),
+    # O termo longo vem antes ("Grande") ou depois ("Zulu") de outro, em uma e em duas colunas
+    **{f"indice_{t}_{c}col": (INDICE % (t, c), lambda pdf, c=c: confere_indice(pdf, c)) for t in ("Grande", "Zulu") for c in (1, 2)},
     "titulo_no_pe": ("""#show: normas-abnt
 #show: puc
 = Um
@@ -324,6 +470,17 @@ def erro_de_sigla(tmp):
         os.path.exists(f) and os.remove(f)
 
 
+def erro_de_indice(tmp):
+    """T37: só "ÍNDICE" interrompe, como no abntyp."""
+    f = os.path.join(AQUI, "_tmp_indice.typ")
+    try:
+        open(f, "w").write(IMPORTA + '#show: normas-abnt\n#show: puc\n= Um\n#idx("A")\n#indice()\n')
+        r = subprocess.run(["typst", "compile", "--root", RAIZ, f, os.path.join(tmp, "i.pdf")], capture_output=True, text=True)
+        assert r.returncode != 0 and "função e/ou conteúdo" in r.stderr, r.stderr
+    finally:
+        os.path.exists(f) and os.remove(f)
+
+
 def avulso(nome, tmp):
     fonte, confere = AVULSOS[nome]
     f = os.path.join(AQUI, f"_tmp_{nome}.typ")
@@ -364,6 +521,7 @@ def main():
         with ThreadPoolExecutor(4) as ex:
             list(ex.map(lambda n: roda(n, avulso, n, tmp), AVULSOS))
         roda("sigla sem definição", erro_de_sigla, tmp)
+        roda("índice sem assunto", erro_de_indice, tmp)
         for f in sorted(os.listdir(os.path.join(RAIZ, "examples"))):
             if f.startswith("puc-") and f.endswith(".typ"):
                 roda("examples/" + f, compila, os.path.join(RAIZ, "examples", f), os.path.join(tmp, f + ".pdf"))

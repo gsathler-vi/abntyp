@@ -14,7 +14,7 @@
   programa: "Programa de Pós-Graduação em Exemplo",
   local: "Belo Horizonte",
   ano: 2026,
-  natureza: "Dissertação apresentada ao Programa de Pós-Graduação em Exemplo",
+  natureza: "Dissertação apresentada ao Programa de Pós-Graduação em Exemplo da Pontifícia Universidade Católica de Minas Gerais",
   objetivo: "como requisito parcial para obtenção do título de Mestre em Exemplo.",
   orientador: "Prof. Dr. Nome do Orientador",
   // ORIENTAÇÃO: de 3 a 5 palavras-chave.
@@ -29,8 +29,28 @@
   "TIC": ("tecnologia da informação e comunicação", "tecnologias da informação e comunicação"),
 ))
 
-#capa()
+#capa() // mais de um autor: dados(autor: ("Nome Um", "Nome Dois"))
 #folha-rosto()
+// #ficha-catalografica(image("ficha.pdf")) // mestrado e doutorado: PDF da biblioteca
+
+#errata(
+  referencia: [AUTOR, Nome do. *Título do trabalho*: subtítulo do trabalho. 2026. Dissertação (Mestrado em Exemplo) -- Pontifícia Universidade Católica de Minas Gerais, Belo Horizonte, 2026.],
+  itens: ((folha: 16, linha: 10, errado: "auto-clavado", correto: "autoclavado"),),
+)
+
+// ORIENTAÇÃO: sem `data:`, sai o espaço para preencher depois da defesa.
+#folha-aprovacao(
+  data: "10 de março de 2026",
+  banca: (
+    (titulacao: "Prof. Dr.", nome: "Nome do Orientador", instituicao: "PUC Minas", funcao: "Orientador"),
+    (titulacao: "Profa. Dra.", nome: "Nome da Professora", instituicao: "PUC Minas", funcao: "Banca Examinadora"),
+    (titulacao: "Prof. Dr.", nome: "Nome do Professor", instituicao: "UFMG", funcao: "Banca Examinadora"),
+  ),
+)
+
+#dedicatoria[Dedico este trabalho a quem o tornou possível.]
+#agradecimentos[Agradeço a todas as pessoas que contribuíram para este trabalho.]
+#epigrafe[Texto da epígrafe.][Autor, 2020, p. 10]
 
 // ORIENTAÇÃO: resumo em parágrafo único, de 150 a 500 palavras no trabalho acadêmico,
 // com objetivo, método, resultados e conclusões.
@@ -38,10 +58,11 @@
   Este texto ocupa o lugar do resumo. Ele apresenta o objetivo, o método, os resultados e as conclusões do trabalho em um único parágrafo.
 ]
 
-// Uma lista para cada tipo de ilustração; lista sem itens não sai.
-#lista-ilustracoes(titulo: "LISTA DE FIGURAS")
-#lista-ilustracoes(tipo: "grafico", titulo: "LISTA DE GRÁFICOS")
-#lista-quadros()
+#resumo-en(palavras-chave: ("first word", "second word", "third word"))[
+  This text takes the place of the abstract.
+]
+
+#lista-ilustracoes() // uma lista para cada tipo: figuras, gráficos, quadros, mapas etc.
 #lista-tabelas()
 #lista-siglas() // monta-se com o que foi escrito com #sigla(...)
 #sumario()
@@ -53,11 +74,11 @@ Na primeira vez, a sigla aparece com o nome completo, como em #sigla("ABNT"). Da
 
 == Seção secundária
 
-O título secundário tem só a inicial maiúscula e vai em negrito.
+O #idx("título de seção", subtermo: "secundário") título secundário tem só a inicial maiúscula e vai em negrito.
 
 === Seção terciária
 
-O terciário vai em negrito e itálico.
+O #idx("título de seção", subtermo: "terciário") terciário vai em negrito e itálico.
 
 ==== Seção quaternária
 
@@ -69,7 +90,8 @@ O quinário não tem destaque.
 
 = Desenvolvimento
 
-Os assuntos sem título próprio são divididos em alíneas:
+// `#idx("termo")` marca a página para o índice e não imprime nada.
+Os #idx("alínea") assuntos sem título próprio são divididos em alíneas:
 
 + a primeira alínea começa com letra minúscula e termina com ponto e vírgula;
 + a segunda alínea tem subalíneas:
@@ -95,7 +117,7 @@ A @fig:retangulo, o @gra:barras, o @qua:tipos e a @tab:renda mostram os títulos
   #rect(width: 7cm, height: 2.5cm, fill: luma(230))
 ] <fig:retangulo>
 
-#container(titulo: "Três barras", tipo: "grafico", suplemento: "Gráfico", fonte: "Elaborado pelo autor (2026).")[
+#container(titulo: "Três barras", tipo: "grafico", fonte: "Elaborado pelo autor (2026).")[
   #stack(dir: ltr, spacing: 0.5cm, ..(1.5cm, 2.5cm, 2cm).map(a => align(bottom, rect(width: 1.5cm, height: a, fill: luma(150)))))
 ] <gra:barras>
 
@@ -120,4 +142,21 @@ A tabela que não cabe em uma página divide-se sozinha, como na @tab:longa, con
 
 = Considerações finais
 
-Fim do exemplo.
+Fim do exemplo.#idx("alínea")
+
+// As referências e as citações entram em um lote próprio da matriz.
+#titulo-sem-num[Referências]
+
+#glossario((
+  "Anexo": "texto ou documento que não foi elaborado pelo autor e que serve de fundamentação, comprovação ou ilustração.",
+  "Apêndice": "texto ou documento elaborado pelo autor para complementar a sua argumentação.",
+  "Alínea": "cada uma das subdivisões de um documento, indicada por uma letra minúscula seguida de parêntese.",
+))
+
+#apendice("A", "Roteiro da entrevista")
+Texto do apêndice.
+
+#anexo("A", "Parecer do comitê de ética")
+Texto do anexo.
+
+#indice-assuntos(entradas-ver: (index-see("Subtítulo", "título de seção"),))
