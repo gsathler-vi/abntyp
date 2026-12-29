@@ -381,14 +381,23 @@
       ls
     }
 
+    // Onde o indice comeca: na primeira pagina, o titulo e a nota (ou o texto anterior) ja
+    // ocupam parte da altura
+    let y-inicio = here().position().y
+
     // O termo com as suas subentradas fica inteiro na coluna. So o que e mais alto que uma
     // coluna comeca coluna nova e e fatiado aqui, em partes do tamanho da coluna, cada uma
-    // (menos a primeira) com o cabecalho repetido. Nao ha consulta de posicao: o layout
+    // (menos a primeira) com o cabecalho repetido. A unica posicao consultada e a do
+    // inicio do indice, que nao depende do que vem depois dela: o layout
     // nao depende de si mesmo e converge (repetir o cabecalho onde o Typst quebra a coluna
     // empurra as quebras seguintes e nao converge em 5 passagens).
     layout(tam => {
       // Altura util da pagina inteira (a regiao de `tam` e so o que resta na pagina)
       let m = page.margin
+      let topo-util = {
+        let t = if type(m) == dictionary { m.at("top", default: 0pt) } else { m }
+        if type(t) == relative { t.length } else if type(t) == length { t } else { 0pt }
+      }
       let altura = if type(m) == dictionary and "top" in m and "bottom" in m and type(page.height) == length {
         let parte = x => if type(x) == relative { x.length } else { x }
         let topo = parte(m.top)
@@ -399,7 +408,13 @@
       let larg = (tam.width - (colunas - 1) * vao) / colunas
       let m1 = measure(width: larg, [x]).height
       let passo = (measure(width: larg, [x \ x \ x]).height - m1) / 2
-      let cabem = calc.max(1, calc.floor((altura - m1) / passo) + 1)
+      let cabem-em = h => calc.max(1, calc.floor((h - m1) / passo) + 1)
+      let cabem = cabem-em(altura)
+      // Primeira pagina: sobra o que vai do inicio do indice ate a margem inferior (menos uma
+      // linha, pelo espaco antes das colunas)
+      let cabem-1 = calc.min(cabem, cabem-em(topo-util + altura - y-inicio - passo))
+      // Colunas que ainda podem estar na primeira pagina quando um termo longo comeca
+      let na-primeira = colunas
 
       columns(colunas, gutter: vao)[
         #for letter in by-letter.keys().sorted() {
@@ -425,7 +440,10 @@
               // o 1o pedaco perde as linhas da letra; os outros, as do cabecalho repetido
               let linhas-letra = if letra == none { 0 } else { calc.ceil(measure(width: larg, letra).height / passo) }
               let i = 0
+              let pedaco = 0
               while i < ls.len() {
+                let cabem = if pedaco < na-primeira { cabem-1 } else { cabem }
+                pedaco += 1
                 let cab = if i == 0 { () } else { ls.at(i).cab }
                 let gasto = if i == 0 { linhas-letra } else { cab.len() }
                 let fim = calc.min(i + calc.max(1, cabem - gasto), ls.len())
@@ -435,7 +453,10 @@
                 i = fim
                 if i < ls.len() { colbreak() }
               }
+              na-primeira = calc.max(0, na-primeira - pedaco)
             }
+            // O que ja saiu ocupa ao menos uma coluna
+            na-primeira = calc.min(na-primeira, colunas - 1)
           }
         }
       ]
