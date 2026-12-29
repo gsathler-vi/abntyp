@@ -109,13 +109,15 @@
 #let folha-rosto(
   autor: none, titulo: none, subtitulo: none, natureza: none, objetivo: none,
   instituicao: none, area: none, orientador: none, coorientador: none,
-  rotulo-orientador: none, rotulo-coorientador: none, volume: none, local: none, ano: none,
+  rotulo-orientador: none, rotulo-coorientador: none, coordenador: none, volume: none,
+  local: none, ano: none,
 ) = {
   abre-anverso()
   set page(numbering: none)
   context {
     let orientador = _dado(orientador, "orientador")
     let coorientador = _dado(coorientador, "coorientador")
+    let coordenador = _dado(coordenador, "coordenador")
     let volume = _dado(volume, "volume")
     set par(first-line-indent: 0pt)
 
@@ -138,6 +140,11 @@
       if coorientador != none {
         linebreak()
         [#_dado(rotulo-coorientador, "rotulo-coorientador", fallback: "Coorientador"): #coorientador]
+      },
+      if coordenador != none {
+        linebreak()
+        if orientador == none and coorientador == none { linebreak() }
+        [Coordenador: #coordenador]
       },
     )
     v(1fr)

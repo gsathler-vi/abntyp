@@ -246,6 +246,8 @@
   show figure.where(kind: table): inteira-se-couber
   show figure.where(kind: "quadro"): inteira-se-couber
   show figure.caption: it => align(lado, it)
+  // Conteúdo de quadros e tabelas em tamanho 10 [G41, P14]
+  show table: set text(size: 10pt)
   // Só a ilustração muda de lado: dentro das células, o alinhamento segue o do abntyp
   show table: it => if lado == center { it } else { block({ set align(center); it }) }
   body
@@ -332,6 +334,28 @@
 }
 
 // ---------------------------------------------------------------------------
+// Valores em reais [P10]
+// ---------------------------------------------------------------------------
+
+/// Valor monetário com ponto de milhar e duas casas: `#moeda(2500.5)` escreve "2.500,50".
+/// - simbolo: `#moeda(2500.5, simbolo: true)` escreve "R$ 2.500,50"
+#let moeda(valor, simbolo: false) = {
+  let d = calc.round(decimal(str(valor)), digits: 2)
+  let (inteiro, centavos) = {
+    let p = str(calc.abs(d)).split(".")
+    (p.first(), if p.len() > 1 { p.at(1) } else { "" })
+  }
+  while centavos.len() < 2 { centavos += "0" }
+  let grupos = ()
+  while inteiro.len() > 3 {
+    grupos.insert(0, inteiro.slice(-3))
+    inteiro = inteiro.slice(0, -3)
+  }
+  let sinal = if d < 0 { "-" } else { "" }
+  (if simbolo { "R$\u{a0}" } else { "" }) + sinal + (inteiro, ..grupos).join(".") + "," + centavos
+}
+
+// ---------------------------------------------------------------------------
 // Siglas [G48]
 // ---------------------------------------------------------------------------
 
@@ -352,7 +376,7 @@
 #let sigla(chave, plural: false) = [#text(chave + if plural { "s" })<puc-sigla>]
 
 #let _regras-siglas(body, siglas: (:)) = {
-  _siglas-definidas.update(siglas)
+  if siglas != (:) { _siglas-definidas.update(siglas) }
   show <puc-sigla>: it => context {
     let definidas = _siglas-definidas.get()
     let plural = it.text not in definidas and it.text.ends-with("s")

@@ -13,6 +13,7 @@
 #import "../../lib.typ": *
 #import "comum.typ": *
 #import "elementos.typ": *
+#import "projeto.typ": *
 
 /// Aplica as regras da PUC Minas.
 /// - documento: "trabalho" (padrão), "projeto", "relatorio" ou "artigo"

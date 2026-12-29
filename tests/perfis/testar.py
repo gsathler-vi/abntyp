@@ -330,6 +330,56 @@ def confere_indice(pdf, colunas):
     return True
 
 
+PROJETO = """#show: projeto-pesquisa.with(titulo: "Título", subtitulo: "sub do título", autor: ("Nome Um", "Nome Dois"),
+  instituicao: "Universidade X", programa: "Programa Y", local: "Belo Horizonte", ano: 2026,
+  tipo-projeto: "Projeto da Universidade X", orientador: "Prof. Z", coordenador: "Prof. W")
+#show: puc.with(documento: "projeto")
+"""
+
+
+def confere_projeto(pdf):
+    """P01, P02: capa e folha de rosto do trabalho acadêmico, sem repetir a instituição; P03: coordenador."""
+    confere_capa(pdf, ["Nome Um", "Nome Dois"])
+    t = [l["t"] for l in linhas(pdf.pages[1])]
+    assert t == ["Nome Um", "Nome Dois", "TÍTULO: sub do título", "Projeto da Universidade X", "Orientador: Prof. Z",
+                 "Coordenador: Prof. W", "Belo Horizonte", "2026"], t
+    assert linhas(pdf.pages[2])[0]["t"] == "2", "a contagem começa na folha de rosto"
+    return True
+
+
+def confere_recursos(pdf):
+    """P09-P11: formato do abntyp, sem título nem fonte, com valores em reais."""
+    t = [l["t"] for l in linhas(pdf.pages[0])]
+    assert t == ["1", "1 RECURSOS", "Descrição Valor (R$)", "Papel 200,00", "Programas 2.500,50", "Viagem 12.000,00",
+                 "Total 14.700,50"], t
+    return True
+
+
+def confere_cronograma(pdf):
+    """P12-P14: X em cada período, ano centralizado sobre os meses e letra 10."""
+    ls = {l["ps"][0]["text"] if l["t"][0].isalpha() else l["t"]: l for l in linhas(pdf.pages[0])}
+    anos = [l for l in ls.values() if "2026" in l["t"]][0]
+    meses = [l for l in ls.values() if "Nov." in l["t"]][0]
+    c = lambda w: (w["x0"] + w["x1"]) / 2
+    m = {w["text"]: c(w) for w in meses["ps"]}
+    a = {w["text"]: c(w) for w in anos["ps"]}
+    assert abs(a["2026"] - (m["Nov."] + m["Dez."]) / 2) < 1.5 and abs(a["2027"] - m["Fev."]) < 1.5, "ano fora dos seus meses"
+    x = [c(w) for w in ls["Escrita"]["ps"] if w["text"] == "X"]
+    assert len(x) == 3 and all(abs(p - m[k]) < 1.5 for p, k in zip(x, ("Dez.", "Jan.", "Mar."))), "X no mês errado"
+    assert perto(ls["Escrita"]["tam"], 10, 0.1) and perto(meses["tam"], 10, 0.1)
+    return True
+
+
+def confere_letra_10(pdf):
+    """G41, P14: conteúdo de quadros e tabelas em 10; títulos em 12; tabela dividida também."""
+    ls = [l for p in pdf.pages for l in linhas(p)]
+    for t in ("CelQ", "CelT", "Cab", "l59"):
+        assert perto([l for l in ls if l["t"] == t][0]["tam"], 10, 0.1), f"{t} fora do tamanho 10"
+    titulos = [l for l in ls if re.match(r"(Quadro|Tabela) \d —", l["t"])]
+    assert len(titulos) >= 4 and all(perto(l["tam"], 12, 0.1) for l in titulos), "título fora do tamanho 12"
+    return True
+
+
 INDICE = """#show: normas-abnt
 #show: puc
 #sumario()
@@ -358,6 +408,33 @@ AVULSOS = {
 #folha-aprovacao(banca: ("A",) * 6)
 = Um
 """, confere_rosto),
+    "projeto_capa_e_rosto": (PROJETO + "#project-cover()\n#project-title-page()\n= Um\nx", confere_projeto),
+    "projeto_capa_por_dados": (DADOS.replace("#show: normas-abnt", "#show: projeto-pesquisa") % ('"Nome Só"', "") + "#capa()\nx",
+                               lambda pdf: confere_capa(pdf, ["Nome Só"]) and pdf.metadata.get("Title") == "Título"),
+    "projeto_pos_textuais": (PROJETO.replace('coordenador: "Prof. W"', 'coordenador: "W", glossario: glossario-projeto(("Abc": "d")), indice: indice-assuntos()')
+                             .replace('documento: "projeto"', 'documento: "projeto", siglas: ("X": "Xis")')
+                             + '= Um\n#sigla("X")#idx("a")',
+                             lambda pdf: "GLOSSÁRIO" in pdf.pages[1].extract_text() and "ÍNDICE DE ASSUNTOS" in pdf.pages[2].extract_text()),
+    "recursos": ("""#show: normas-abnt
+#show: puc.with(documento: "projeto")
+#recursos(itens: (("Papel", 200), ("Programas", 2500.5), ("Viagem", 12000)))
+""", confere_recursos),
+    "cronograma_por_ano": ("""#show: normas-abnt
+#show: puc.with(documento: "projeto")
+#cronograma-simples(atividades: ("Leitura", "Escrita"), periodos: ("2026": ("Nov.", "Dez."), "2027": ("Jan.", "Fev.", "Mar.")),
+  marcacoes: ((1, 2), (2, 3, 5)))
+""", confere_cronograma),
+    "moeda": ("""#show: normas-abnt
+#show: puc
+#moeda(1234567.5) | #moeda(0) | #moeda(999.999) | #moeda(-1200) | #moeda(100000) | #moeda(12.3, simbolo: true)
+""", lambda pdf: "1.234.567,50 | 0,00 | 1.000,00 | -1.200,00 | 100.000,00 | R$ 12,30" in pdf.pages[0].extract_text().replace("\xa0", " ")),
+    "letra_10": ("""#show: normas-abnt
+#show: puc
+= Um
+#container(titulo: "Q", tipo: "quadro", fonte: "eu")[#quadro(columns: 5cm, [CelQ])]
+#container(titulo: "T", tipo: "tabela", fonte: "eu")[#tabela(columns: 5cm, [CelC], [CelT])]
+#container(titulo: "L", tipo: "tabela", fonte: "eu")[#tabela(columns: 5cm, [Cab], ..range(60).map(i => [l#i]))]
+""", confere_letra_10),
     "contagem": (DADOS % ('"A"', "") + "#capa()\n#folha-rosto()\n#folha-aprovacao(banca: ())\n= Um\nx",
                  lambda pdf: linhas(pdf.pages[3])[0]["t"] == "3"),
     "errata": ("""#show: normas-abnt
@@ -470,6 +547,17 @@ def erro_de_sigla(tmp):
         os.path.exists(f) and os.remove(f)
 
 
+def erro_de_total(tmp):
+    """P10: valor em texto sem total não é somado em silêncio."""
+    f = os.path.join(AQUI, "_tmp_total.typ")
+    try:
+        open(f, "w").write(IMPORTA + '#show: normas-abnt\n#show: puc\n#recursos(itens: (("A", 1), ("B", "a definir")))\n')
+        r = subprocess.run(["typst", "compile", "--root", RAIZ, f, os.path.join(tmp, "t.pdf")], capture_output=True, text=True)
+        assert r.returncode != 0 and "informe `total:`" in r.stderr, r.stderr
+    finally:
+        os.path.exists(f) and os.remove(f)
+
+
 def erro_de_indice(tmp):
     """T37: só "ÍNDICE" interrompe, como no abntyp."""
     f = os.path.join(AQUI, "_tmp_indice.typ")
@@ -522,6 +610,7 @@ def main():
             list(ex.map(lambda n: roda(n, avulso, n, tmp), AVULSOS))
         roda("sigla sem definição", erro_de_sigla, tmp)
         roda("índice sem assunto", erro_de_indice, tmp)
+        roda("recursos sem total", erro_de_total, tmp)
         for f in sorted(os.listdir(os.path.join(RAIZ, "examples"))):
             if f.startswith("puc-") and f.endswith(".typ"):
                 roda("examples/" + f, compila, os.path.join(RAIZ, "examples", f), os.path.join(tmp, f + ".pdf"))
