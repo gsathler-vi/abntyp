@@ -260,33 +260,43 @@
   "retrato": "Retrato",
 )
 
-/// Igual ao `container()` do abntyp, com duas diferenças. O nome da ilustração vem do tipo:
-/// `tipo: "grafico"` escreve "Gráfico 1" (também "mapa", "fotografia", "fluxograma",
-/// "organograma", "esquema", "desenho", "planta" e "retrato") [T27]. E, na tabela, a fonte e as notas começam na margem esquerda
-/// da própria tabela [G38]; no abntyp, começam na margem da página.
+/// Igual ao `container()` do abntyp, com três diferenças:
+/// - o nome da ilustração vem do tipo: `tipo: "grafico"` escreve "Gráfico 1" (também "mapa",
+///   "fotografia", "fluxograma", "organograma", "esquema", "desenho", "planta" e "retrato") [T27];
+/// - o título usa toda a largura do texto, como nos modelos da PUC, e não só a da
+///   ilustração [G33, G34]; `largura-titulo:` limita;
+/// - a fonte e as notas começam na margem esquerda da ilustração, também na tabela [G38].
 #let container(
-  body, tipo: "imagem", suplemento: auto, fonte: auto, origem: none, explicacao: none, nota: none, ..args,
+  body, tipo: "imagem", suplemento: auto, fonte: auto, origem: none, explicacao: none,
+  nota: none, largura-titulo: auto, ..args,
 ) = {
   let suplemento = if suplemento == auto and type(tipo) == str { _nomes-de-tipo.at(tipo, default: auto) } else { suplemento }
   let origem = if fonte not in (auto, none) { fonte } else { origem }
-  let sem-fonte = fonte == auto and origem == none // o abntyp para e explica
-  if tipo not in ("tabela", table) or sem-fonte {
-    return _figures.container(
-      body, tipo: tipo, suplemento: suplemento, fonte: fonte, origem: origem, explicacao: explicacao, nota: nota, ..args,
-    )
-  }
-  let rodape = context {
-    let (largura, _) = _area-de-texto()
-    let tabela = measure(width: largura, { show <puc-tabela>: _tabela-inteira; body }).width
-    let recuo = if _lado-ilustracao.get() == center { calc.max(0pt, (largura - tabela) / 2) } else { 0pt }
-    set text(size: 10pt)
+  // Sem fonte: o abntyp para e explica
+  if fonte == auto and origem == none { return _figures.container(body, tipo: tipo, ..args) }
+
+  let rodape = layout(area => {
+    let ilustracao = calc.min(area.width, measure(width: area.width, { show <puc-tabela>: _tabela-inteira; body }).width)
+    let recuo = if _lado-ilustracao.get() == center { (area.width - ilustracao) / 2 } else { 0pt }
+    // Na largura da ilustração; se ela for muito estreita, até 6 cm
+    let largura = calc.min(area.width - recuo, calc.max(ilustracao, 6cm))
+    set text(size: 10pt, top-edge: abnt-top-edge, bottom-edge: abnt-bottom-edge)
     set par(leading: abnt-leading(1), spacing: abnt-leading(1), first-line-indent: 0pt)
-    let linha(acima, corpo) = block(width: 100%, inset: (left: recuo), above: acima, below: 0pt, align(left, corpo))
-    if origem != none { linha(0.6em, [Fonte: #origem]) }
+    let linha(acima, corpo) = block(
+      width: 100%, inset: (left: recuo, right: area.width - recuo - largura), above: acima, below: 0pt, align(left, corpo),
+    )
+    if origem != none { linha(0pt, [Fonte: #origem]) }
     if explicacao != none { linha(0.4em, explicacao) }
     if nota != none { linha(0.4em, [Nota: #nota]) }
+  })
+  let corpo = if tipo in ("tabela", table) { body } else {
+    // Corpo na largura do texto: é dela que o abntyp tira a largura do título
+    context align(center, block(width: if largura-titulo == auto { 100% } else { largura-titulo }, align(_lado-ilustracao.get(), body)))
   }
-  _figures.container({ body; rodape }, tipo: tipo, suplemento: suplemento, fonte: none, ..args)
+  _figures.container(
+    { corpo; if (origem, explicacao, nota).any(x => x != none) { block(above: 0.6em, below: 0pt, width: 100%, rodape) } },
+    tipo: tipo, suplemento: suplemento, fonte: none, ..args,
+  )
 }
 
 /// Tabela IBGE. Aceita tudo o que a `tabela()` do abntyp aceita. Se for maior que a página,

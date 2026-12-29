@@ -380,6 +380,27 @@ def confere_letra_10(pdf):
     return True
 
 
+TITULO_LARGO = """= Um
+#let e(..a) = rect(width: 3cm, height: 1cm, ..a)
+#container(titulo: "Um título maior do que a ilustração estreita", tipo: "quadro", fonte: "aqui")[#quadro(columns: 3cm, [Alfa])]
+#container(titulo: "Outro título maior do que a ilustração", tipo: "mapa", fonte: "ali", nota: "obs")[#e()]
+#grid(columns: (1fr, 1fr), container(titulo: "Lado um", fonte: "f1")[#e()], container(titulo: "Lado dois", fonte: "f2")[#e()])
+"""
+
+
+def confere_titulo_largo(pdf, artigo):
+    """G33, G34, G38: título em uma linha, na largura do texto; fonte na margem da ilustração."""
+    esq = MARGEM if artigo else 11 - 1.5
+    q, m = acha(pdf, "Quadro 1 — Um título maior do que a ilustração estreita"), acha(pdf, "Mapa 1 — Outro título maior do que a ilustração")
+    for l in (q, m):
+        assert perto(l["x0"], MARGEM) if artigo else perto((l["x0"] + l["x1"]) / 2, 11.0), l["t"]
+    for t in ("Fonte: aqui", "Fonte: ali", "Nota: obs"):
+        assert perto(acha(pdf, t)["x0"], esq, 0.08), f"{t}: {acha(pdf, t)['x0']:.2f}"
+    ps = {w["text"]: cm(w["x0"]) for w in pdf.pages[0].extract_words()}
+    assert ps["f1"] < 11 < ps["f2"], "figuras lado a lado misturadas"
+    return True
+
+
 INDICE = """#show: normas-abnt
 #show: puc
 #sumario()
@@ -510,6 +531,9 @@ Texto.
     "espacos": ("#show: normas-abnt\n#show: puc\n" + ESPACOS, lambda pdf: confere_espacos(pdf, 41.4)),
     "espacos_simples": ('#show: relatorio.with(titulo: "R", autores: ("A",))\n#show: puc.with(documento: "relatorio")\n' + ESPACOS,
                         lambda pdf: confere_espacos(pdf, 27.6)),
+    "titulo_largo": ("#show: normas-abnt\n#show: puc\n" + TITULO_LARGO, lambda pdf: confere_titulo_largo(pdf, False)),
+    "titulo_largo_artigo": ('#show: artigo.with(titulo: "A", autores: ((name: "B"),))\n#show: puc.with(documento: "artigo")\n' + TITULO_LARGO,
+                            lambda pdf: confere_titulo_largo(pdf, True)),
     "todas_equacoes": ("""#show: normas-abnt
 #show: puc.with(numerar-equacoes: "todas")
 = Um
