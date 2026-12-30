@@ -401,6 +401,84 @@ def confere_titulo_largo(pdf, artigo):
     return True
 
 
+RELATORIO = """#show: relatorio.with(titulo: "Título", subtitulo: "sub do título", instituicao: "Universidade X", titulo-projeto: "Projeto P",
+  endereco-instituicao: [Rua A, 1 \\ Cidade], local: "Belo Horizonte", ano: 2026, autores: ((nome: "Ana", qualificacao: "Doutora"), "Bia")%s)
+#show: puc.with(documento: "relatorio")
+"""
+COMPLETO = ', numero-relatorio: 12, issn: "1234-5679", volume: 2, codigo-relatorio: "COD-1", classificacao: "Público"'
+
+
+def meio_da_pagina(l):
+    return perto(cm(l["base"] - 6.5), 3 + 24.7 / 2, 0.15)
+
+
+def confere_capa_relatorio(pdf, completo):
+    """R01-R04: blocos em 12 e separados; só o título em negrito e no meio; classificação simples; ano no pé."""
+    ls = linhas(pdf.pages[0])
+    meio = ["Relatório n. 12", "ISSN 1234-5679"] if completo else []
+    fim = ["Público"] if completo else []
+    assert [l["t"] for l in ls] == ["UNIVERSIDADE X", "Rua A, 1", "Cidade"] + meio + ["TÍTULO: sub do título"] + fim + ["2026"], [l["t"] for l in ls]
+    for l in ls:
+        titulo = l["t"].startswith("TÍTULO")
+        assert estilo(l["fonte"]) == estilo(l["fonte_fim"]) == (titulo, False), l["t"]
+        assert perto(l["tam"], 12, 0.1), f"{l['t']} em {l['tam']}"
+        assert perto((l["x0"] + l["x1"]) / 2, 11.0), l["t"]
+        assert not titulo or meio_da_pagina(l), "título fora do meio da página"
+    assert ls[1]["base"] - ls[0]["base"] > 27, "endereço colado à instituição"
+    assert not pdf.pages[0].rects and not pdf.pages[0].lines, "classificação com moldura"
+    return True
+
+
+def confere_rosto_relatorio(pdf, completo):
+    """R05, R06: volume, código e classificação a 8 cm, só se informados; qualificação sob o nome."""
+    ls = linhas(pdf.pages[0])
+    dados = ["Volume 2", "COD-1", "Público"] if completo else []
+    assert [l["t"] for l in ls] == ["UNIVERSIDADE X", "Projeto P", "TÍTULO: sub do título"] + dados + \
+        ["Ana", "Doutora", "Bia", "Belo Horizonte", "2026"], [l["t"] for l in ls]
+    for l in ls:
+        if l["t"] in dados:
+            assert perto(l["x0"], 11.0) and perto(l["tam"], 12, 0.1), f"{l['t']} a {l['x0']:.2f} cm"
+    return True
+
+
+def confere_equipe(pdf):
+    """R07: função em MAIÚSCULAS, centralizada, reunindo os nomes; o verso não entra na contagem."""
+    ls = linhas(pdf.pages[1])
+    assert [l["t"] for l in ls] == ["EQUIPE TÉCNICA", "COORDENADORA", "Ana", "Doutora", "BOLSISTAS", "Bia", "Mestre", "Caio", "Davi", "Ficha"], [l["t"] for l in ls]
+    assert estilo(ls[0]["fonte"])[0] and not any(estilo(l["fonte"])[0] for l in ls[1:])
+    assert all(perto((l["x0"] + l["x1"]) / 2, 11.0) for l in ls[:-1]), "equipe fora do centro"
+    assert perto(cm(ls[0]["base"]), 3.35, 0.15), "título da equipe fora do alto da folha"
+    assert linhas(pdf.pages[2])[0]["t"] == "2", "o verso não pode ser contado"
+    return True
+
+
+def confere_continuo(pdf):
+    """R11: tudo seguido, menos o índice e o formulário; R12: "Seção"."""
+    t = pdf.pages[0].extract_text()
+    for x in ("1 UM", "2 DOIS", "Ver Seção 2.", "REFERÊNCIAS", "GLOSSÁRIO", "APÊNDICE A — X", "ANEXO A — Y"):
+        assert x in t, f"{x!r} não está na primeira página:\n{t}"
+    assert t.index("REFERÊNCIAS") < t.index("GLOSSÁRIO") < t.index("APÊNDICE")
+    assert "ÍNDICE DE ASSUNTOS" in pdf.pages[1].extract_text() and "FORMULÁRIO" in pdf.pages[2].extract_text() and len(pdf.pages) == 3
+    assert sum((p.extract_text() or "").count("REFERÊNCIAS") for p in pdf.pages) == 1, "referências repetidas"
+    return True
+
+
+def confere_formulario(pdf):
+    """R09, R10: disposição do Anexo A, tudo em 10, com título e presença no sumário."""
+    assert "FORMULÁRIO DE IDENTIFICAÇÃO" in pdf.pages[0].extract_text(), "fora do sumário"
+    ls = linhas(pdf.pages[-1])
+    ls = ls[[l["t"] for l in ls].index("FORMULÁRIO DE IDENTIFICAÇÃO") + 1:]
+    assert ls[0]["t"] == "Dados do relatório técnico e/ou científico" and perto((ls[0]["x0"] + ls[0]["x1"]) / 2, 11.0)
+    assert all(perto(p["size"], 10, 0.1) and not estilo(p["fontname"])[0] for l in ls for p in l["ps"]), "letra diferente de 10 regular"
+    alto = [l for l in ls if l["t"].startswith("Título e subtítulo")][0]
+    assert "Classificação de" in alto["t"] and perto(cm([p for p in alto["ps"] if p["text"] == "Classificação"][0]["x0"]), 15.2, 0.1)
+    campos = " ".join(l["t"] for l in ls)
+    for c in ("Tipo de relatório", "Autor(es)", "Instituição executora", "Resumo", "Edição Nº de páginas Nº do volume/parte Nº de classificação",
+              "ISSN Tiragem Preço", "Distribuidor", "Observações/notas"):
+        assert c in campos, f"falta {c}"
+    return True
+
+
 INDICE = """#show: normas-abnt
 #show: puc
 #sumario()
@@ -456,6 +534,35 @@ AVULSOS = {
 #container(titulo: "T", tipo: "tabela", fonte: "eu")[#tabela(columns: 5cm, [CelC], [CelT])]
 #container(titulo: "L", tipo: "tabela", fonte: "eu")[#tabela(columns: 5cm, [Cab], ..range(60).map(i => [l#i]))]
 """, confere_letra_10),
+    **{f"relatorio_capa_{'cheia' if c else 'minima'}": (RELATORIO % (COMPLETO if c else "") + "#report-cover()\n= Um\nx",
+                                                       lambda pdf, c=c: confere_capa_relatorio(pdf, c)) for c in (True, False)},
+    **{f"relatorio_rosto_{'cheio' if c else 'minimo'}": (RELATORIO % (COMPLETO if c else "") + "#report-title-page()\n= Um\nx",
+                                                        lambda pdf, c=c: confere_rosto_relatorio(pdf, c)) for c in (True, False)},
+    "relatorio_equipe": (RELATORIO % "" + """#report-title-page()
+#report-title-page-verso(equipe-tecnica: ((funcao: "Coordenadora", nome: "Ana", titulacao: "Doutora"),
+  (funcao: "Bolsistas", membros: ((nome: "Bia", titulacao: "Mestre"), "Caio")), (funcao: "Bolsistas", nome: "Davi")), dados-catalogacao: [Ficha])
+= Um
+x
+""", confere_equipe),
+    **{f"relatorio_continuo_{n}": (RELATORIO % ', arquivo-bibliografia: read("/tests/perfis/refs.bib")' + f"""= Um
+#idx("a")Ver @dois. @teste
+= Dois <dois>
+{marca}#glossario(("A": "b"))
+#apendice("A", "X")
+#anexo("A", "Y")
+#indice-assuntos()
+#formulario-identificacao(titulo: "T")
+""", confere_continuo) for n, marca in (("referencias", "#referencias-relatorio()\n"),)},
+    "relatorio_referencias_no_fim": (RELATORIO % ', arquivo-bibliografia: read("/tests/perfis/refs.bib")' + "= Um\n@teste\n= Dois\nx",
+                                     lambda pdf: len(pdf.pages) == 1 and pdf.pages[0].extract_text().count("REFERÊNCIAS") == 1),
+    "relatorio_formulario": (RELATORIO % "" + "#sumario()\n= Um\nx\n#formulario-identificacao(titulo: \"T\", classificacao: \"Público\")", confere_formulario),
+    **{f"titulo_em_12_{d}": (f"""#show: {m}
+#show: puc.with(documento: "{d}")
+= Um
+#container(titulo: "Tit", fonte: "eu")[#rect()]
+#container(titulo: "Tat", tipo: "tabela", fonte: "eu")[#tabela(columns: 5cm, [Cab], ..range(70).map(i => [l#i]))]
+""", lambda pdf: all(perto(l["tam"], 12, 0.1) for p in pdf.pages for l in linhas(p) if re.match(r"(Figura|Tabela) 1 —", l["t"])))
+       for d, m in (("relatorio", 'relatorio.with(titulo: "R")'), ("artigo", 'artigo.with(titulo: "A", autores: ((name: "B"),))'))},
     "contagem": (DADOS % ('"A"', "") + "#capa()\n#folha-rosto()\n#folha-aprovacao(banca: ())\n= Um\nx",
                  lambda pdf: linhas(pdf.pages[3])[0]["t"] == "3"),
     "errata": ("""#show: normas-abnt

@@ -246,6 +246,8 @@
   show figure.where(kind: table): inteira-se-couber
   show figure.where(kind: "quadro"): inteira-se-couber
   show figure.caption: it => align(lado, it)
+  // Título em 12 em todos os documentos [G36, R13]
+  show figure.caption: set text(size: 12pt)
   // Conteúdo de quadros e tabelas em tamanho 10 [G41, P14]
   show table: set text(size: 10pt)
   // Só a ilustração muda de lado: dentro das células, o alinhamento segue o do abntyp

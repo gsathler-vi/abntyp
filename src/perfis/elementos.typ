@@ -262,15 +262,19 @@
 // Glossário e índice
 // ---------------------------------------------------------------------------
 
+// Relatório: texto contínuo, sem página nova entre as partes [R11]
+#let _texto-continuo = state("puc-texto-continuo", false)
+
 /// Glossário em espaço simples, com uma linha em branco entre os termos [T34].
-/// Mesmos parâmetros do abntyp.
-#let glossario(itens, quebra: true) = {
+/// - quebra: página nova depois do glossário (padrão: sim; no relatório, não)
+#let glossario(itens, quebra: auto) = {
   titulo-sem-num[GLOSSÁRIO]
   set par(first-line-indent: 0pt, leading: abnt-leading(1), spacing: abnt-leading(1) + 1.15em)
   for (termo, definicao) in itens.pairs().sorted(key: p => sort-key(p.at(0))) {
     par[*#termo:* #definicao]
   }
-  if quebra { pagebreak(weak: true) }
+  if quebra == true { pagebreak(weak: true) }
+  if quebra == auto { context if not _texto-continuo.get() { pagebreak(weak: true) } }
 }
 
 /// Índice em página própria e presente no sumário [T39], em uma coluna, sem letras
