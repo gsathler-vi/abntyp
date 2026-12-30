@@ -430,11 +430,11 @@ def confere_capa_relatorio(pdf, completo):
 
 
 def confere_rosto_relatorio(pdf, completo):
-    """R05, R06: volume, código e classificação a 8 cm, só se informados; qualificação sob o nome."""
+    """R05, R06: volume, código e classificação a 8 cm, só se informados; dos autores, só os nomes."""
     ls = linhas(pdf.pages[0])
     dados = ["Volume 2", "COD-1", "Público"] if completo else []
     assert [l["t"] for l in ls] == ["UNIVERSIDADE X", "Projeto P", "TÍTULO: sub do título"] + dados + \
-        ["Ana", "Doutora", "Bia", "Belo Horizonte", "2026"], [l["t"] for l in ls]
+        ["Ana", "Bia", "Belo Horizonte", "2026"], [l["t"] for l in ls]
     for l in ls:
         if l["t"] in dados:
             assert perto(l["x0"], 11.0) and perto(l["tam"], 12, 0.1), f"{l['t']} a {l['x0']:.2f} cm"

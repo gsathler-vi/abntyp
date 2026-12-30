@@ -86,7 +86,8 @@
 }
 
 /// Folha de rosto do relatório. Volume, código e classificação ficam abaixo do título, um por
-/// linha, com recuo de 8 cm; só sai o que for informado [R05].
+/// linha, com recuo de 8 cm; só sai o que for informado [R05]. Dos autores, só os nomes: a
+/// titulação, se informada, não aparece aqui [R06].
 #let report-title-page(
   instituicao: none, titulo-projeto: none, titulo: none, subtitulo: none, volume: none,
   titulo-volume: none, codigo-relatorio: none, classificacao: none, autores: none,
@@ -126,12 +127,8 @@
     }
     v(1fr)
 
-    // Qualificação abaixo do nome, como no abntyp [R06]
-    align(center, stack(spacing: 1em, ..autores.map(a => {
-      _rel._autor-nome(a)
-      let q = _rel._autor-qual(a)
-      if q != none { linebreak(); text(size: 10pt, q) }
-    })))
+    // Só os nomes; a titulação vai na equipe técnica [R06]
+    align(center, autores.map(_rel._autor-nome).join(linebreak()))
     v(1fr)
     align(center, _cidade-e-ano(_dado(local, "local"), _dado(ano, "ano")))
   }

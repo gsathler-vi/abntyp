@@ -19,10 +19,8 @@
   titulo-projeto: "Título do projeto a que o relatório se refere",
   // ORIENTAÇÃO: se a instituição que pediu o relatório é a mesma que o fez, não repita o
   // nome dela na autoria.
-  autores: (
-    (nome: "Nome da Autora", qualificacao: "Doutora em Exemplo"),
-    (nome: "Nome do Autor", qualificacao: "Mestre em Exemplo"),
-  ),
+  // Aqui só os nomes; a titulação vai na equipe técnica, mais abaixo.
+  autores: ("Nome da Autora", "Nome do Autor"),
   local: "Belo Horizonte",
   ano: 2026,
   // Só se houver; o que não for informado não aparece:
