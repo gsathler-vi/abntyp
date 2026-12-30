@@ -148,6 +148,9 @@
 // Uma linha em branco na entrelinha do documento, a mesma dos títulos [G50] (dentro de `context`).
 #let _linha-em-branco() = _vao(abnt-fator-titulo.get())
 
+// Colunas do texto (artigo em duas colunas)
+#let _colunas = state("puc-colunas", 1)
+
 // Largura e altura da área de texto da página atual (chamar dentro de `context`).
 #let _area-de-texto() = {
   let m = page.margin
@@ -156,8 +159,10 @@
     if type(v) == relative { v.length } else if type(v) == length { v } else { padrao }
   }
   let (a, b) = if type(m) == dictionary and "inside" in m { ("inside", "outside") } else { ("left", "right") }
-  let texto = (page.width - lado(a, 3cm) - lado(b, 2cm), page.height - lado("top", 3cm) - lado("bottom", 2cm))
-  texto
+  let largura = page.width - lado(a, 3cm) - lado(b, 2cm)
+  let n = _colunas.get()
+  // 4% é o espaço que `columns()` deixa entre as colunas
+  (largura * (1 - 0.04 * (n - 1)) / n, page.height - lado("top", 3cm) - lado("bottom", 2cm))
 }
 
 // `tabela()` entrega os seus argumentos marcados com <puc-tabela>, e quem desenha é a regra
@@ -390,7 +395,7 @@
 #let _regras-siglas(body, siglas: (:)) = {
   if siglas != (:) { _siglas-definidas.update(siglas) }
   show <puc-sigla>: it => context {
-    let definidas = _siglas-definidas.get()
+    let definidas = _siglas-definidas.final() // vale também para o resumo do artigo, que vem antes
     let plural = it.text not in definidas and it.text.ends-with("s")
     let chave = if plural { it.text.slice(0, -1) } else { it.text }
     assert(
@@ -412,15 +417,44 @@
   body
 }
 
+// Tipo de documento em curso, e aviso do que o artigo não tem [A09, A10]
+#let _documento = state("puc-documento", none)
+#let _nao-no-artigo(nome) = context assert(
+  _documento.get() != "artigo",
+  message: "o artigo não tem " + nome + ": os pós-textuais são referências, apêndices, anexos e, se houver, agradecimentos; as siglas são explicadas na primeira vez (matriz, A09 e A10)",
+)
+
 /// Lista de abreviaturas e siglas. Sem itens, monta-se com as siglas escritas por
 /// `sigla()`, em ordem alfabética; com itens, é a do abntyp.
 #let lista-siglas(..args) = {
-  if args.pos().len() > 0 { return _toc.lista-siglas(..args) }
-  context {
+  _nao-no-artigo("lista de siglas")
+  if args.pos().len() > 0 { _toc.lista-siglas(..args) } else { context {
     let definidas = _siglas-definidas.final()
     let usadas = _siglas-usadas.final().map(m => m.first()).dedup()
     let itens = (:)
     for s in usadas { itens.insert(s, _extenso(definidas.at(s), false)) }
     _toc.lista-siglas(itens, ..args.named())
-  }
+  } }
+}
+
+// ---------------------------------------------------------------------------
+// O perfil inteiro
+// ---------------------------------------------------------------------------
+
+/// Aplica as regras comuns. É o que `puc()` faz; os modelos usam também nas partes que saem
+/// antes ou depois do texto, como o resumo do artigo.
+#let aplica-perfil(
+  documento: "trabalho", siglas: (:), numerar-equacoes: "rotuladas", enumeracao: "abnt", body,
+) = {
+  assert(
+    documento in ("trabalho", "projeto", "relatorio", "artigo"),
+    message: "puc(documento:) aceita \"trabalho\", \"projeto\", \"relatorio\" ou \"artigo\"",
+  )
+  _documento.update(documento)
+  show: _regras-secoes
+  show: _regras-alineas.with(enumeracao: enumeracao)
+  show: _regras-ilustracoes.with(lado: if documento == "artigo" { left } else { center })
+  show: _regras-equacoes.with(numerar: numerar-equacoes)
+  show: _regras-siglas.with(siglas: siglas)
+  body
 }

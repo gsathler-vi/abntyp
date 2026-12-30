@@ -14,6 +14,7 @@
 #import "../elements/index.typ" as _index
 #import "../text/headings.typ": titulo-sem-num
 #import "../templates/technical-report.typ" as _relatorio
+#import "comum.typ": _nao-no-artigo
 
 // ---------------------------------------------------------------------------
 // Capa, folha de rosto e folha de aprovação
@@ -268,6 +269,7 @@
 /// Glossário em espaço simples, com uma linha em branco entre os termos [T34].
 /// - quebra: página nova depois do glossário (padrão: sim; no relatório, não)
 #let glossario(itens, quebra: auto) = {
+  _nao-no-artigo("glossário")
   titulo-sem-num[GLOSSÁRIO]
   set par(first-line-indent: 0pt, leading: abnt-leading(1), spacing: abnt-leading(1) + 1.15em)
   for (termo, definicao) in itens.pairs().sorted(key: p => sort-key(p.at(0))) {
@@ -282,11 +284,12 @@
 /// ("DE ASSUNTOS") ou as funções prontas, como `indice-assuntos()`. Páginas seguidas saem
 /// com hífen [T40]. Os outros parâmetros são os do abntyp.
 #let indice(titulo: "ÍNDICE", rotulo-tipo: none, colunas: 1, cabecalhos-letras: false, canto: none, ..args) = {
+  _nao-no-artigo("índice")
   let completo = if rotulo-tipo != none { titulo + " " + rotulo-tipo } else { titulo }
   let sem-titulo = titulo in (none, "")
   // Só "ÍNDICE": o abntyp para e explica
   if not sem-titulo and rotulo-tipo == none and upper(_index._texto-plano(titulo)).trim() in ("ÍNDICE", "INDICE") {
-    return _index.indice(titulo: titulo)
+    panic("indice(): o título deve dizer a função e/ou conteúdo do índice (NBR 6034 6.4); use indice-assuntos() ou rotulo-tipo: \"DE ASSUNTOS\"")
   }
   let corpo = {
     if not sem-titulo {

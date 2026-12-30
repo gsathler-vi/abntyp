@@ -479,6 +479,67 @@ def confere_formulario(pdf):
     return True
 
 
+ARTIGO = """#show: artigo.with(titulo: "Título", subtitulo: "sub do título", titulo-en: "Title: sub title",
+  autores: ((nome: "Ana", curriculo: [Doutora.]), (nome: "Bia", curriculo: [Mestre.]), "Caio"), resumo: [Da #sigla("ABNT") e da #sigla("ABNT").],
+  palavras-chave: ("a", "b", "c"), resumo-en: [Text.], palavras-chave-en: ("d", "e", "f")%s)
+#show: puc.with(documento: "artigo", siglas: ("ABNT": "Associação"))
+"""
+
+
+def confere_cabecalho_artigo(pdf):
+    """A01-A04, A06: destaques, ordem e uma linha em branco entre os blocos; sigla explicada no resumo (G48)."""
+    ls = linhas(pdf.pages[0])
+    esperado = [("1", None), ("TÍTULO: sub do título", True), ("TITLE: sub title", True), ("Ana*", False), ("Bia†", False), ("Caio", False),
+                ("RESUMO", True), ("Da Associação (ABNT) e da ABNT.", False), ("Palavras-chave: a; b; c.", None), ("ABSTRACT", True),
+                ("Text.", False), ("Keywords: d; e; f.", None), ("1 UM", True), ("Texto1 da Associação (ABNT).", False), ("*Doutora.", None),
+                ("†Mestre.", None), ("1Nota.", None)]
+    t = [l["t"].replace(" *", "*").replace(" †", "†") for l in ls]
+    # as chamadas sobrescritas podem sair em linha própria: junta à anterior
+    junto = " ".join(t)
+    pos = -1
+    for x, _ in esperado[1:]:
+        chave = x.rstrip("*†").lstrip("*†1") if x[0] in "*†1" or x[-1] in "*†" else x
+        chave = {"Texto1 da Associação (ABNT).": "da Associação (ABNT)."}.get(x, chave).strip()
+        novo = junto.find(chave, pos + 1)
+        assert novo > pos, f"{x!r} ausente ou fora de ordem em {junto!r}"
+        pos = novo
+    por = {l["t"]: l for l in ls}
+    for x in ("TÍTULO: sub do título", "TITLE: sub title", "RESUMO", "ABSTRACT"):
+        l = por[x]
+        assert estilo(l["fonte"]) == estilo(l["fonte_fim"]) == (True, False) and perto((l["x0"] + l["x1"]) / 2, 11.0), x
+        assert perto(l["tam"], 12, 0.1), x
+    assert perto((por["Caio"]["x0"] + por["Caio"]["x1"]) / 2, 11.0), "autor fora do centro"
+    for a, b in (("TÍTULO: sub do título", "TITLE: sub title"), ("Caio", "RESUMO"), ("RESUMO", "Da Associação (ABNT) e da ABNT."),
+                 ("Keywords: d; e; f.", "1 UM")):
+        d = por[b]["base"] - por[a]["base"]
+        assert perto(d, 27.6, 0.8), f"{a} -> {b}: {d:.1f} pt"
+    assert "submissão" not in junto and "DOI" not in junto, "dados da revista não informados"
+    return True
+
+
+def confere_fim_do_artigo(pdf):
+    """A10, A12: tudo seguido, na ordem; o que vem por parâmetro recebe as regras do perfil."""
+    assert len(pdf.pages) == 1, f"{len(pdf.pages)} páginas"
+    t = pdf.pages[0].extract_text()
+    ordem = [t.index(x) for x in ("1 UM", "REFERÊNCIAS", "APÊNDICE A — X", "ANEXO A — Y", "AGRADECIMENTOS")]
+    assert ordem == sorted(ordem), "pós-textuais fora de ordem"
+    l = acha(pdf, "a) item")
+    assert perto(l["x0"] - MARGEM, 0.635), "alínea do apêndice sem o recuo do perfil"
+    assert estilo(acha(pdf, "1.1 Dentro")["fonte"]) == (True, False), "seção do apêndice sem o destaque do perfil"
+    return True
+
+
+def confere_duas_colunas(pdf):
+    """A14: título e tabela ficam dentro da coluna."""
+    meio = 11.0
+    for x in ("Figura 1 — Fig", "Tabela 1 — Tab"):
+        l = [w for w in pdf.pages[0].extract_words() if w["text"] == x.split()[0]][0]
+        assert perto(cm(l["x0"]), MARGEM), x
+    larg = max(cm(t["x1"]) for t in pdf.pages[0].lines + pdf.pages[0].rects if cm(t["x0"]) < meio)
+    assert larg < meio, f"tabela passa da coluna: {larg:.2f} cm"
+    return True
+
+
 INDICE = """#show: normas-abnt
 #show: puc
 #sumario()
@@ -563,6 +624,20 @@ x
 #container(titulo: "Tat", tipo: "tabela", fonte: "eu")[#tabela(columns: 5cm, [Cab], ..range(70).map(i => [l#i]))]
 """, lambda pdf: all(perto(l["tam"], 12, 0.1) for p in pdf.pages for l in linhas(p) if re.match(r"(Figura|Tabela) 1 —", l["t"])))
        for d, m in (("relatorio", 'relatorio.with(titulo: "R")'), ("artigo", 'artigo.with(titulo: "A", autores: ((name: "B"),))'))},
+    "artigo_cabecalho": (ARTIGO % "" + "= Um\nTexto#footnote[Nota.] da #sigla(\"ABNT\").", confere_cabecalho_artigo),
+    "artigo_em_espanhol": (ARTIGO % ', outro-idioma: "es"' + "= Um\nx",
+                           lambda pdf: "RESUMEN" in pdf.pages[0].extract_text() and "Palabras clave: d; e; f." in pdf.pages[0].extract_text()),
+    "artigo_dados_da_revista": (ARTIGO % ', submissao: "1 jan. 2026", aprovacao: datetime(year: 2026, month: 2, day: 2), doi: "10.1/x"' + "= Um\nx",
+                                lambda pdf: all(x in pdf.pages[0].extract_text() for x in ("submissão: 1 jan. 2026.", "aprovação: 2 de fevereiro de 2026.", "DOI: 10.1/x"))),
+    "artigo_minimo": ('#show: artigo.with(titulo: "Só título")\n#show: puc.with(documento: "artigo")\n= Um\nx',
+                      lambda pdf: linhas(pdf.pages[0])[1]["t"] == "SÓ TÍTULO"),
+    "artigo_fim": (ARTIGO % ', arquivo-bibliografia: read("/tests/perfis/refs.bib"), apendices: [#apendice("A", "X")\n+ item], anexos: [#anexo("A", "Y")\n== Dentro\nz], agradecimentos: [Grato.]'
+                   + "= Um\n@teste", confere_fim_do_artigo),
+    "artigo_duas_colunas": (ARTIGO % ", colunas: 2" + """= Um
+#container(titulo: "Fig", fonte: "eu")[#rect(width: 100%, height: 1cm)]
+#container(titulo: "Tab", tipo: "tabela", fonte: "eu")[#tabela(columns: (1fr, 1fr), [A], [B], [c], [d])]
+#lorem(60)
+""", confere_duas_colunas),
     "contagem": (DADOS % ('"A"', "") + "#capa()\n#folha-rosto()\n#folha-aprovacao(banca: ())\n= Um\nx",
                  lambda pdf: linhas(pdf.pages[3])[0]["t"] == "3"),
     "errata": ("""#show: normas-abnt
@@ -678,6 +753,19 @@ def erro_de_sigla(tmp):
         os.path.exists(f) and os.remove(f)
 
 
+def erros_do_artigo(tmp):
+    """A09, A10: lista de siglas, glossário e índice interrompem o artigo, com aviso."""
+    for i, (trecho, param) in enumerate((("#lista-siglas()", ""), ("#glossario((\"a\": \"b\"))", ""), ("#idx(\"a\")#indice-assuntos()", ""),
+                                         ("x", ", glossario: [x]"))):
+        f = os.path.join(AQUI, f"_tmp_artigo{i}.typ")
+        try:
+            open(f, "w").write(IMPORTA + ARTIGO % param + "= Um\n" + trecho)
+            r = subprocess.run(["typst", "compile", "--root", RAIZ, f, os.path.join(tmp, "a.pdf")], capture_output=True, text=True)
+            assert r.returncode != 0 and "o artigo não tem" in r.stderr, f"{trecho} {param}: {r.stderr[:300]}"
+        finally:
+            os.path.exists(f) and os.remove(f)
+
+
 def erro_de_total(tmp):
     """P10: valor em texto sem total não é somado em silêncio."""
     f = os.path.join(AQUI, "_tmp_total.typ")
@@ -742,6 +830,7 @@ def main():
         roda("sigla sem definição", erro_de_sigla, tmp)
         roda("índice sem assunto", erro_de_indice, tmp)
         roda("recursos sem total", erro_de_total, tmp)
+        roda("o que o artigo não tem", erros_do_artigo, tmp)
         for f in sorted(os.listdir(os.path.join(RAIZ, "examples"))):
             if f.startswith("puc-") and f.endswith(".typ"):
                 roda("examples/" + f, compila, os.path.join(RAIZ, "examples", f), os.path.join(tmp, f + ".pdf"))

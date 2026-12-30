@@ -15,6 +15,7 @@
 #import "elementos.typ": *
 #import "projeto.typ": *
 #import "relatorio.typ": *
+#import "artigo.typ": *
 
 /// Aplica as regras da PUC Minas.
 /// - documento: "trabalho" (padrão), "projeto", "relatorio" ou "artigo"
@@ -27,18 +28,13 @@
   numerar-equacoes: "rotuladas",
   enumeracao: "abnt",
   body,
-) = {
-  assert(
-    documento in ("trabalho", "projeto", "relatorio", "artigo"),
-    message: "puc(documento:) aceita \"trabalho\", \"projeto\", \"relatorio\" ou \"artigo\"",
-  )
-  show: _regras-secoes
-  show: _regras-alineas.with(enumeracao: enumeracao)
-  show: _regras-ilustracoes.with(lado: if documento == "artigo" { left } else { center })
-  show: _regras-equacoes.with(numerar: numerar-equacoes)
-  show: _regras-siglas.with(siglas: siglas)
-  body
-}
+) = aplica-perfil(
+  documento: documento,
+  siglas: siglas,
+  numerar-equacoes: numerar-equacoes,
+  enumeracao: enumeracao,
+  body,
+)
 
 // Outros nomes que o abntyp dá às mesmas funções
 #let abnt-outline(espacamento: auto) = sumario(espacamento: espacamento, quebra: false)

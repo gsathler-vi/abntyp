@@ -6,7 +6,7 @@
 #import "../core/metadata.typ" as _meta
 #import "../templates/thesis.typ": normas-abnt
 #import "../templates/research-project.typ" as _projeto
-#import "comum.typ": moeda
+#import "comum.typ": moeda, aplica-perfil
 #import "elementos.typ": capa, folha-rosto, glossario
 
 /// Projeto de pesquisa. Os dados podem vir aqui, como no abntyp, ou em `dados()`, como no
@@ -14,9 +14,8 @@
 /// Em `tipo-projeto` vai a frase inteira da folha de rosto, com o nome da instituição, que
 /// assim não se repete [P02].
 ///
-/// Prefira escrever glossário, apêndices, anexos e índice no fim do texto: o que passa pelos
-/// parâmetros `glossario:`, `apendices:`, `anexos:` e `indice:` sai depois de `#show: puc` e
-/// não recebe todas as regras do perfil.
+/// Glossário, apêndices, anexos e índice podem ser escritos no fim do texto ou passados pelos
+/// parâmetros, para saírem depois das referências automáticas.
 #let projeto-pesquisa(
   titulo: none, subtitulo: none, autor: none, instituicao: none, faculdade: none,
   programa: none, local: none, ano: auto, tipo-projeto: none, natureza: none,
@@ -46,6 +45,7 @@
   )
   body
   if (glossario, apendices, anexos, indice).any(x => x != none) {
+    show: aplica-perfil.with(documento: "projeto", enumeracao: enumeracao)
     if arquivo-bibliografia != none { _projeto.abnt-bibliography(arquivo-bibliografia, titulo: titulo-bibliografia) }
     glossario
     apendices
