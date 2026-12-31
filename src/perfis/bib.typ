@@ -247,7 +247,8 @@
   "evento": "eventtitle", "cidade do evento": "venue", "local do evento": "venue",
   "data do evento": "eventdate", "ano do evento": "eventdate", "duracao": "duracao",
   "suporte": "howpublished", "formato": "howpublished", "escala": "escala",
-  "referencia": "referencia",
+  "referencia": "referencia", "autor": "author", "publisher": "publisher", "place": "location",
+  "issue": "number", "autor do blog": "bookauthor", "autor da obra": "bookauthor",
 )
 // Funções que saem depois do título, com este rótulo.
 #let _funcoes-extra = (
@@ -259,6 +260,14 @@
   "ilustrador": "Ilustrações de ", "prefacio": "Prefácio de ", "orientador": "Orientador: ",
   "orientadora": "Orientadora: ", "psicografado por": "Psicografado por ",
   "adaptado de": "[Adaptado da obra de] ", "procurador": "Procurador: ",
+)
+
+// Códigos de catálogo que o botão do Zotero grava sozinho no Extra: não saem na referência
+#let _catalogo = (
+  "(?i)^\s*(?:[\w./ -]*[ -](?:id|number|identifier|bibcode)|doi|pmid|pmcid|oclc|lccn|qid|did|mr|zbl|issn|isbn|arxiv|jstor|"
+    + "openalex|rslid|bbk|ipc|msc\d+|genre|type|category|jurisdiction|credit|rating|submitted|accepted|issued|cited by|likes|"
+    + "original[ -]\w+|reviewed-\w+|event-place|citation key|archive collection|collection title|alternate title|"
+    + "publication info|physical description|dimensions)\s*:"
 )
 
 #let _le-extra(campos) = {
@@ -276,7 +285,7 @@
     } else if nome in _funcoes-extra {
       let antes = campos.at("titleaddon", default: none)
       campos.insert("titleaddon", (if antes in (none, "") { "" } else { antes + ". " }) + _funcoes-extra.at(nome) + valor)
-    } else if linha.trim() != "" { resto.push(linha.trim()) }
+    } else if linha.trim() != "" and linha.match(rx(_catalogo)) == none { resto.push(linha.trim()) }
   }
   if resto.len() == 0 { let _ = campos.remove("note") } else { campos.note = resto.join(". ") }
   campos
@@ -348,6 +357,12 @@
 )
 
 #let _pessoa(sobrenome, nome) = {
+  // "Neto, José da Silva", como o Zotero costuma separar -> SILVA NETO, José da (NBR 6023, 8.1.1.3)
+  let antes = nome.split(" ").filter(p => p != "")
+  if (
+    remove-accents(lower(sobrenome)).trim(".") in ("neto", "filho", "junior", "jr", "sobrinho")
+      and antes.len() > 1 and antes.last().clusters().len() > 2 and not antes.last().ends-with(".")
+  ) { return _pessoa(antes.last() + " " + sobrenome, antes.slice(0, -1).join(" ")) }
   // Prefixo em minúsculas vai para o fim (SILVA, Roberto da); com maiúscula, fica no
   // sobrenome (DEL FABBRO, LA TORRE) [C31, F06]
   let palavras = sobrenome.split(" ").filter(p => p != "")
@@ -388,13 +403,16 @@
   }
   let palavras = s.split(" ")
   if palavras.len() == 1 or lower(palavras.first()) in _instituicoes { return (tipo: "entidade", nome: s) }
-  let fim = if palavras.len() > 2 and remove-accents(lower(palavras.last())) in ("neto", "filho", "junior", "sobrinho") { 2 } else { 1 }
-  _pessoa(palavras.slice(-fim).join(" "), palavras.slice(0, -fim).join(" "))
+  // "PUC Minas" e "IBGE Educa" começam por sigla
+  let (primeira, ..resto) = palavras
+  if primeira.match(rx("^\p{Lu}{3,}$")) != none and resto.any(p => p != upper(p)) { return (tipo: "entidade", nome: s) }
+  _pessoa(palavras.last(), palavras.slice(0, -1).join(" "))
 }
 
 /// "Silva, Ana and {Ministério da Saúde} and others" -> lista de nomes, cada um com `tipo`
-/// "pessoa" (`sobrenome`, `nome`), "entidade" (`nome`) ou "outros" (et al.).
-#let nomes(s) = {
+/// "pessoa" (`sobrenome`, `nome`), "entidade" (`nome`) ou "outros" (et al.). Com
+/// `entidades: true`, nome sem vírgula é entidade: `Minas Gerais`, na lei.
+#let nomes(s, entidades: false) = {
   let separa(s, re) = {
     let partes = ()
     let pendente = none
@@ -409,7 +427,7 @@
   let partes = separa(s, rx("\s+and\s+"))
   // Quem escreve à mão costuma separar com ";", como na ABNT
   if partes.len() == 1 and ";" in s { partes = separa(s, rx("\s*;\s*")) }
-  partes.map(p => p.trim()).filter(p => p != "").map(_nome)
+  partes.map(p => p.trim()).filter(p => p != "").map(p => _nome(if entidades and p.match(rx("[,{=]")) == none { "{" + p + "}" } else { p }))
 }
 
 // ---------------------------------------------------------------------------

@@ -96,7 +96,10 @@
 
 // Quem mais participou, depois do título: "Organizado por", "Tradução de" [F11, F12]
 #let _participantes(r) = (
-  if r.tipo in _audiovisual and "author" in r { "Direção: " + _por-extenso(r.author) },
+  // No vídeo da internet, o Zotero grava o canal como autor. Sai só o nome, como no guia (4.16)
+  if r.tipo in _audiovisual and "author" in r {
+    (if r.tipo == "video" and "url" in r and r.author.first().tipo == "entidade" { "" } else { "Direção: " }) + _por-extenso(r.author)
+  },
   if "editor" in r and ("author" in r or r.tipo in _audiovisual) { _papel(r).last() + _por-extenso(r.editor) },
   // "[Adaptado da obra de] X" vem antes da tradução; "Prefácio de X", depois (4.1.3)
   if r.at("titleaddon", default: "").starts-with("[") { r.titleaddon },
@@ -242,6 +245,8 @@
 // "3:05" e "00:03:05", como o Zotero guarda -> "3 min"
 #let _minutos(s) = {
   let m = s.match(rx("^(?:(\d+):)?(\d+):(\d\d)$"))
+  // Vimeo: PT01H02M57S
+  if m == none and s.starts-with("PT") { m = s.match(rx("^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$")) }
   if m == none { return if s.match(rx("^\d+$")) != none { s + " min" } else { s } }
   let (h, min, seg) = m.captures.map(x => if x == none { 0 } else { int(x) })
   str(calc.max(1, h * 60 + min + if seg >= 30 { 1 } else { 0 })) + " min"
@@ -277,10 +282,9 @@
 #let _acesso(r) = {
   let depositos = (
     arxiv: "https://arxiv.org/abs/", jstor: "https://www.jstor.org/stable/", hdl: "https://hdl.handle.net/",
-    pubmed: "https://pubmed.ncbi.nlm.nih.gov/", googlebooks: "https://books.google.com/books?id=",
   )
   let url = _g(r, "url")
-  if url == none and "eprint" in r {
+  if url == none and "doi" not in r and "eprint" in r {
     let base = depositos.at(lower(r.at("eprinttype", default: r.at("archiveprefix", default: ""))), default: none)
     if base != none { url = base + r.eprint }
   }
@@ -511,7 +515,7 @@
 /// Trabalho apresentado e não publicado (4.12) [F33].
 #let _apresentado(r) = {
   let autor = _responsavel(r)
-  let evento = if _tem-evento(r) {
+  let evento = {
     let femininos = "Conferência|Jornada|Semana|Reunião|Mostra|Oficina|Convenção|Assembleia|Feira|Sessão|Escola|Bienal|Expo"
     let (nome, numero, resto) = _um-evento(r.eventtitle)
     let quando = if "eventdate" in r { r.eventdate.match(rx("\d{4}")) } else if r.data != none { r.data.ano.match(rx("\d{4}")) }
@@ -521,7 +525,7 @@
   }
   _frases(
     autor, _titulo(r, entrada: autor == none), _participantes(r), _data(r),
-    evento, if evento == none { _virgulas(_g(r, "institution"), _g(r, "location")) }, _descricao(r), _notas(r), _acesso(r),
+    evento, _descricao(r), _notas(r), _acesso(r),
   )
 }
 
@@ -630,7 +634,7 @@
   article: _artigo, suppperiodical: _artigo, review: _artigo, periodical: _periodico,
   thesis: _tese, phdthesis: _tese, mastersthesis: _tese, inthesis: _parte-de-tese,
   proceedings: _evento-inteiro, mvproceedings: _evento-inteiro, inproceedings: _em-evento, conference: _em-evento,
-  unpublished: _apresentado,
+  unpublished: r => if _tem-evento(r) { _apresentado(r) } else { _geral(r) }, // apostila, manuscrito
   legislation: _lei, jurisdiction: _lei, legal: _lei, legadminmaterial: _lei, constitution: _lei,
   patent: _patente,
   online: _site, electronic: _site, www: _site, webpage: _site,
@@ -660,6 +664,8 @@
 #let _de-pessoas = ("author", "editor", "translator", "bookauthor", "holder")
 #let _de-lado = ("abstract", "keywords", "file", "annotation", "date", "year", "month", "day", "origdate", "langid", "language")
 
+#let _de-governo = ("legislation", "jurisdiction", "legal", "legadminmaterial", "constitution")
+
 #let _registro(e, complementos: false) = {
   let lingua = idioma(e.campos)
   let r = (
@@ -668,14 +674,14 @@
   )
   for (nome, valor) in e.campos {
     if nome in _de-lado { continue }
-    let limpo = if nome in _de-pessoas { nomes(valor) }
+    let limpo = if nome in _de-pessoas { nomes(valor, entidades: e.tipo in _de-governo) }
       else if nome in ("url", "doi", "eprint") { limpa-endereco(valor) }
       else if nome == "urldate" { data-curta(valor) }
       else { limpa(valor, tracos: nome not in ("eventdate", "pages")) }
     if limpo not in ("", ()) { r.insert(nome, limpo) }
   }
   // Na lei e na decisão, o resumo do Zotero é a ementa
-  if e.tipo in ("legislation", "jurisdiction", "legal") and "abstract" in e.campos and "ementa" not in r and "titleaddon" not in r {
+  if e.tipo in _de-governo and "abstract" in e.campos and "ementa" not in r and "titleaddon" not in r {
     r.ementa = limpa(e.campos.abstract)
   }
   if e.tipo in ("inproceedings", "conference", "proceedings") and "eventtitle" not in r {

@@ -1,0 +1,40 @@
+zt-livro            | SILVA, Roberto da. **Título do livro**: subtítulo. Tradução de Bia Costa. 2. ed. Belo Horizonte: Editora Um, 2020.
+zt-livro-parentesco | COSTA FILHO, João da. **Título de outro livro**. São Paulo: Editora Dois, 2012.
+zt-livro-digital    | DOE, Jane A. **The title of a book**. New York: Publisher, 2013. 2 v. (Nome da coleção, 3). _E-book_. Disponível em: https://exemplo.org/livro. Acesso em: 1 ago. 2025.
+zt-livro-organizado | REIS, Ana; DIAS, Caio (org.). **Livro de vários autores**. Curitiba: Editora Três, 2018.
+zt-capitulo         | LIMA, Eva de. Título do capítulo. _In_: MOURA, Maria (org.). **Título do livro**: subtítulo. 24. ed. Campinas: Editora Um, 2011. p. 215-218.
+zt-verbete          | NOME do verbete. _In_: NOME da enciclopédia livre. 27 out. 2023. Disponível em: https://exemplo.org/verbete. Acesso em: 1 ago. 2025.
+zt-dicionario       | NEVES, Nicola. Ética. _In_: DICIONÁRIO de exemplo. 5. ed. São Paulo: Editora Dois, 2007. p. 442-451.
+zt-artigo           | DEL PORTO, Ana; SOUZA, B. Título do artigo: subtítulo. **Revista Exemplo**, São Paulo, v. 5, n. 3/4, p. 10-20, jul./ago. 2020. DOI: https://doi.org/10.1234/exemplo. Disponível em: https://exemplo.org/artigo. Acesso em: 1 ago. 2025.
+zt-preprint         | DOE, Jane; ROE, Richard. The title of a preprint. **arXiv**, 12 June 2017. DOI: https://doi.org/10.48550/arXiv.1706.00000. Disponível em: https://exemplo.org/preprint. Acesso em: 1 ago. 2025.
+zt-revista          | LIMA, Ana. Título da reportagem. **Nome da revista**, v. 51, n. 12, p. 60-65, 21 mar. 2018.
+zt-jornal           | ROCHA, Lu. Título da matéria. **Nome do jornal**, São Paulo, ano 131, n. 42656, 1 ago. 2010. Economia, p. B1.
+zt-noticia          | VELOSO, N. Título da notícia com 5 dados. **Nome do portal**, 6 abr. 2023. Disponível em: https://exemplo.org/noticia. Acesso em: 1 ago. 2025.
+zt-site             | TÍTULO da página. **PUC Minas**, 2024. Disponível em: https://exemplo.org/site. Acesso em: 1 ago. 2025.
+zt-blog             | PRADO, Marcelo. Título da postagem. _In_: PRADO, Marcelo. **Nome do blog**. São Paulo, 20 set. 2013. Disponível em: https://exemplo.org/blog. Acesso em: 1 ago. 2025.
+zt-rede-social      | NOME DO PERFIL. **Texto da publicação**. Belo Horizonte, 23 dez. 2020. Instagram: @perfil. Disponível em: https://exemplo.org/rede. Acesso em: 1 ago. 2025.
+zt-rede-social-x    | PERFIL EXEMPLO. **Texto de outra publicação**. 2 jan. 2021. Twitter: @exemplo. Disponível em: https://exemplo.org/x. Acesso em: 1 ago. 2025.
+zt-lei-diario       | BRASIL. Lei nº 1.234, de 5 de setembro de 1990. Dispõe sobre as condições. **Diário Oficial da União**: seção 1, Brasília, DF, ano 127, n. 182, p. 18055, 20 set. 1990.
+zt-lei-internet     | BRASIL. **Lei nº 1.234, de 5 de setembro de 1990**. Dispõe sobre as condições. Brasília, DF: Presidência da República, [2025]. Disponível em: https://exemplo.org/lei. Acesso em: 1 ago. 2025.
+zt-projeto-de-lei   | CAMPOS, Érica. **Projeto de Lei nº 123/2020**. Institui o exemplo. Brasília, DF: Câmara dos Deputados, 23 ago. 2017. Disponível em: https://exemplo.org/projeto. Acesso em: 1 ago. 2025.
+zt-decisao-revista  | BRASIL. Supremo Tribunal Federal (2. Turma). Recurso Extraordinário 123456/SP. Assunto da ementa. Outro assunto. Relatora: Min. Fulana de Tal, julgado em 29 nov. 2005. **Revista de Decisões**, São Paulo, v. 28, p. 226-230, 2006.
+zt-decisao-internet | MINAS GERAIS. Tribunal de Justiça. **Apelação Cível nº 1.0024**. Relator: Des. Beltrano, julgado em 7 abr. 2015. Belo Horizonte: TJMG, 2015. Disponível em: https://exemplo.org/decisao. Acesso em: 1 ago. 2025.
+zt-norma            | ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. **NBR 0000**: informação e documentação: exemplo: elaboração. 3. ed. Rio de Janeiro: ABNT, 2025.
+zt-tese             | SILVA, Ana. **Título da tese**: _Homo sapiens_ & técnica. 2010. Tese (Doutorado em Letras) – Pontifícia Universidade Católica de Minas Gerais, Belo Horizonte, 2010.
+zt-evento           | SILVA, Ana. Título do trabalho. _In_: CONGRESSO DE EXEMPLO, 3., 2010, Belém. **Anais** [...]. Porto Alegre: Editora Um, 2010. p. 1-12.
+zt-apresentado      | MATOS, W. **Título da palestra**. 1985. Trabalho apresentado ao Congresso de Exemplo, 13., 1985, Maceió.
+zt-relatorio        | BRASIL. Ministério do Exemplo. **Relatório de atividades**. Brasília, DF: Ministério do Exemplo, 1993.
+zt-apostila         | REIS, Ana. **Notas de aula**. Belo Horizonte, 2015. Apostila.
+zt-dados            | INSTITUTO DE EXEMPLO. **Dados do exemplo**. Rio de Janeiro: Instituto Um, 2023. Disponível em: https://exemplo.org/dados. Acesso em: 1 ago. 2025.
+zt-programa         | EMPRESA. **Nome do programa**. Versão 4. São Francisco, Califórnia, 2025. Inteligência Artificial. Prompt: O que é ciência? Disponível em: https://exemplo.org/programa. Acesso em: 1 ago. 2025.
+zt-filme            | NOME do filme. Direção: Walter Salgado. Produção: Arthur Campos e Fulana de Tal. São Paulo: Distribuidora, 2003. 1 DVD (112 min).
+zt-youtube          | TÍTULO do vídeo. Biblioteca Exemplo. [_S. l.: s. n._], 1 fev. 2021. 1 vídeo (13 min). Disponível em: https://exemplo.org/video. Acesso em: 1 ago. 2025.
+zt-podcast          | SILVEIRA, Luciana. Título do episódio. Participação: Marcos Becker. _In_: NOME do podcast. [_S. l._]: Plataforma, 31 jan. 2013. _Podcast_ (25 min). Disponível em: https://exemplo.org/podcast. Acesso em: 1 ago. 2025.
+zt-disco            | NOME do disco. Intérprete: Cantor. Rio de Janeiro: Gravadora, 2005. 1 CD (37 min).
+zt-radio            | TÍTULO da reportagem. Apresentação: Ana Souza. _In_: JORNAL da manhã. Belo Horizonte: Rádio Exemplo, 6 maio 2019. 1 áudio (30 min).
+zt-entrevista       | HAMEL, Gary. **Título da entrevista**. [Entrevista cedida a] Chris Santos. 2 jan. 2020.
+zt-carta            | PIRES, Luiz. [**Correspondência**]. Destinatário: Moisés Veiga. Porto Alegre, 6 jun. 1979. 1 cartão pessoal.
+zt-email            | REIS, Ana. **Assunto da mensagem**. Destinatário: Caio Dias. Belo Horizonte, 3 fev. 2020. 1 mensagem eletrônica.
+zt-quadro           | PINTO, Pablo. **Nome do quadro**. 1901. Pintura, óleo sobre tela, 35 x 53 cm.
+zt-mapa             | INSTITUTO DE EXEMPLO (São Paulo). **Nome do mapa**. São Paulo: IEX, 1994. 1 atlas. Escala 1:2.000.
+zt-patente          | BERTO, Rodnei. **Nome do invento**. Depositante: Universidade de Exemplo. Procurador: Maria Gomes. BR n. PI0000000-1A. Depósito: 27 jan. 2006. Concessão: 25 mar. 2008.

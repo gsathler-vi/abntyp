@@ -60,15 +60,25 @@ def iguais(saiu, certo):
 
 # ---------------------------------------------------------------------------
 
+def confere_arquivo(bib, esperado):
+    saida = avalia(f'_para-teste(read("{bib}"))')
+    saiu = {k: r for k, r, _ in saida}
+    linhas = open(os.path.join(AQUI, esperado), encoding="utf-8").read().splitlines()
+    certo = dict(re.split(r"\s+\|\s+", l, maxsplit=1) for l in linhas if l.strip())
+    assert saiu.keys() == certo.keys(), f"chaves diferentes: {saiu.keys() ^ certo.keys()}"
+    iguais(saiu, certo)
+    faltas = {k: f for k, _, f in saida if f}
+    assert not faltas, faltas
+
+
 def modelos(tmp):
     """F02 a F43: a referência de cada modelo do .bib, e nenhum com dado faltando."""
-    saiu = {k: r for k, r, _ in avalia('_para-teste(read("/examples/puc-modelos.bib"))')}
-    linhas = open(os.path.join(AQUI, "modelos.esperado"), encoding="utf-8").read().splitlines()
-    certo = dict(re.split(r"\s+\|\s+", l, maxsplit=1) for l in linhas if l.strip())
-    assert saiu.keys() == certo.keys(), f"modelos diferentes: {saiu.keys() ^ certo.keys()}"
-    iguais(saiu, certo)
-    faltas = {k: f for k, _, f in avalia('_para-teste(read("/examples/puc-modelos.bib"))') if f}
-    assert not faltas, faltas
+    confere_arquivo("/examples/puc-modelos.bib", "modelos.esperado")
+
+
+def fontes_do_zotero(tmp):
+    """Cada tipo de fonte do Zotero, exportado pela Better BibTeX com o roteiro da PUC."""
+    confere_arquivo("/tests/perfis/zotero/fontes.bib", "zotero/fontes.esperado")
 
 
 def leitura(tmp):
@@ -156,6 +166,15 @@ def zotero(tmp):
 @article{jornal, title = {A matéria}, author = {Silva, Ana}, journaltitle = {Jornal}, journalsubtitle = {Economia}, entrysubtype = {newspaper}, location = {BH}, pages = {B1}, date = {2020-08-01}}
 @article{arxiv, title = {The paper}, author = {family=Silva, given=Roberto, prefix=da, useprefix=false}, journaltitle = {J}, volume = {1}, pages = {2}, date = {2020-04}, eprint = {2001.1}, eprinttype = {arxiv}, langid = {english}}
 @software{programa, title = {Programa}, author = {{Empresa}}, version = {2}, publisher = {Empresa}, location = {BH}, date = {2020}}
+@video{canal, title = {O vídeo}, author = {{Canal X}}, url = {https://x.br/v}, urldate = {2024-01-02}, date = {2021}, duracao = {PT00H02M57S}}
+@unpublished{apostila, title = {Notas}, author = {Silva, Ana}, location = {BH}, date = {2015}, howpublished = {Apostila}}
+@incollection{verbete, title = {Verbete}, booktitle = {Enciclopédia}, location = {BH}, publisher = {X}, date = {2020}, note = {Page Version ID: 666}}
+@book{codigos, title = {Livro}, author = {Neto, José da Silva}, location = {BH}, publisher = {X}, date = {2020}, note = {OCLC: 839\\
+Google-Books-ID: U4Nm\\
+Prompt: Isto fica}}
+@legislation{estado, title = {Lei 1}, ementa = {Dispõe}, author = {Minas Gerais}, location = {BH}, publisher = {ALMG}, date = {2020}}
+@misc{sigla, title = {Guia}, author = {PUC Minas}, date = {2020}}
+@book{inicial, title = {Livro}, author = {Filho, J. C.}, location = {BH}, publisher = {X}, date = {2020}}
 ''')
     iguais({k: v[0] for k, v in r.items()}, {
         "lei": "BRASIL. **Lei nº 1, de 2 de maio de 2000**. Dispõe sobre X. 2 maio 2000. Disponível em: https://x.br/lei. Acesso em: 2 jan. 2024.",
@@ -170,6 +189,13 @@ def zotero(tmp):
         "jornal": "SILVA, Ana. A matéria. **Jornal**, BH, 1 ago. 2020. Economia, p. B1.",
         "arxiv": "SILVA, Roberto da. The paper. **J**, v. 1, p. 2, Apr. 2020. Disponível em: https://arxiv.org/abs/2001.1.",
         "programa": "EMPRESA. **Programa**. Versão 2. BH, 2020.",
+        "canal": "O VÍDEO. Canal X. [_S. l.: s. n._], 2021. 1 vídeo (3 min). Disponível em: https://x.br/v. Acesso em: 2 jan. 2024.",
+        "apostila": "SILVA, Ana. **Notas**. BH, 2015. Apostila.",
+        "verbete": "VERBETE. _In_: ENCICLOPÉDIA. BH: X, 2020.",
+        "codigos": "SILVA NETO, José da. **Livro**. BH: X, 2020. Prompt: Isto fica.",
+        "estado": "MINAS GERAIS. **Lei 1**. Dispõe. BH: ALMG, 2020.",
+        "sigla": "PUC MINAS. **Guia**. 2020.",
+        "inicial": "FILHO, J. C. **Livro**. BH: X, 2020.",
     })
     assert "grau e curso" in " ".join(r["tese"][1]) and not r["dissertacao"][1], (r["tese"], r["dissertacao"])
 
@@ -330,6 +356,6 @@ def erros(tmp):
 
 
 TESTES = [
-    modelos, leitura, datas, extra_e_dois_arquivos, zotero, chamadas_autor_data, chamada_numerica, pendencias, lista,
+    modelos, fontes_do_zotero, leitura, datas, extra_e_dois_arquivos, zotero, chamadas_autor_data, chamada_numerica, pendencias, lista,
     citacao_longa, nos_documentos, erros,
 ]

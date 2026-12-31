@@ -109,10 +109,10 @@ Os #idx("alínea") assuntos sem título próprio são divididos em alíneas:
 A citação indireta traz o autor e o ano @artigo. Várias obras cabem no mesmo parêntese @tese @lei-online. Com o autor na frase, como em #pag(<capitulo>, 16), só o ano e a página ficam entre parênteses. A de segunda mão indica as duas fontes #apud("Freire", 1994, <artigo-online>, 7).
 
 // ORIENTAÇÃO: o ponto final vem depois da chamada, e não antes.
-A citação direta de até três linhas vai entre aspas: #citacao-curta(<livro>, pagina: 45)[as aspas "de dentro" viram simples]. A de mais de três linhas sai recuada, em letra menor e sem aspas:
+A citação direta de até três linhas vai entre aspas: #citacao-curta(<livro>, pagina: 45)[as aspas "de dentro" viram simples]. A de mais de três linhas sai recuada, em letra menor e sem aspas. Se você destacar um trecho, avise na chamada:
 
-#citacao-longa(<livro-orgao-publico>, pagina: "12-13")[
-  Este trecho ocupa o lugar de uma citação longa. Ele precisa ter mais de três linhas no trabalho pronto, com recuo de quatro centímetros da margem esquerda, letra de tamanho dez e espaço simples, para que o leitor perceba onde começa e onde termina a transcrição
+#citacao-longa(<livro-orgao-publico>, pagina: "12-13", grifo: "nosso")[
+  Este trecho ocupa o lugar de uma citação longa. Ele precisa ter mais de três linhas no trabalho pronto, com recuo de quatro centímetros da margem esquerda, letra de tamanho dez e espaço simples, para que o leitor #grifo-nosso[perceba onde começa e onde termina] a transcrição
 ]
 
 == Equações
