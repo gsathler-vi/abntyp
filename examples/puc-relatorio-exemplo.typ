@@ -97,15 +97,14 @@ Apresente o que foi observado, de preferência com tabelas ou gráficos, como na
 
 = Discussão dos resultados <sec:discussao>
 
-Interprete os resultados e compare-os com a literatura.
+Interprete os resultados e compare-os com a literatura @artigo @tese. Segundo #pag(<relatorio>), a citação com o autor na frase tem esta forma.
 
 = Considerações finais
 
 Sintetize os resultados discutidos na @sec:discussao, com o alcance e as consequências do estudo.
 
-// ORIENTAÇÃO: as referências são obrigatórias se houver citações. Elas entram em um lote
-// próprio da matriz.
-#titulo-sem-num[Referências]
+// ORIENTAÇÃO: as referências são obrigatórias se houver citações.
+#referencias(read("puc-modelos.bib"))
 
 #apendice("A", "Roteiro da entrevista")
 

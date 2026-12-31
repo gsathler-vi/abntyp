@@ -90,6 +90,9 @@ O quinário não tem destaque.
 
 = Desenvolvimento
 
+// Epígrafe na abertura de seção: opcional.
+#epigrafe-secao(<livro>, pagina: 9)[Texto da epígrafe da seção, escolhido por ter relação com o assunto dela]
+
 // `#idx("termo")` marca a página para o índice e não imprime nada.
 Os #idx("alínea") assuntos sem título próprio são divididos em alíneas:
 
@@ -98,6 +101,19 @@ Os #idx("alínea") assuntos sem título próprio são divididos em alíneas:
   - a subalínea começa com travessão;
   - a última subalínea também termina com ponto e vírgula, se houver outra alínea depois;
 + a última alínea termina com ponto.
+
+== Citações
+
+// As obras ficam no .bib, com uma chave cada. `@chave` cita entre parênteses; `#pag(<chave>)`
+// põe o autor na frase. O `@tipo` da entrada decide a forma da referência na lista.
+A citação indireta traz o autor e o ano @artigo. Várias obras cabem no mesmo parêntese @tese @lei-online. Com o autor na frase, como em #pag(<capitulo>, 16), só o ano e a página ficam entre parênteses. A de segunda mão indica as duas fontes #apud("Freire", 1994, <artigo-online>, 7).
+
+// ORIENTAÇÃO: o ponto final vem depois da chamada, e não antes.
+A citação direta de até três linhas vai entre aspas: #citacao-curta(<livro>, pagina: 45)[as aspas "de dentro" viram simples]. A de mais de três linhas sai recuada, em letra menor e sem aspas:
+
+#citacao-longa(<livro-orgao-publico>, pagina: "12-13")[
+  Este trecho ocupa o lugar de uma citação longa. Ele precisa ter mais de três linhas no trabalho pronto, com recuo de quatro centímetros da margem esquerda, letra de tamanho dez e espaço simples, para que o leitor perceba onde começa e onde termina a transcrição
+]
 
 == Equações
 
@@ -144,8 +160,9 @@ A tabela que não cabe em uma página divide-se sozinha, como na @tab:longa, con
 
 Fim do exemplo.#idx("alínea")
 
-// As referências e as citações entram em um lote próprio da matriz.
-#titulo-sem-num[Referências]
+// Só entram as obras citadas. Se faltar algum dado no .bib, um quadro de pendências aparece
+// depois da lista; na versão final, `puc.with(pendencias: false)` o esconde.
+#referencias(read("puc-modelos.bib"))
 
 #glossario((
   "Anexo": "texto ou documento que não foi elaborado pelo autor e que serve de fundamentação, comprovação ou ilustração.",

@@ -43,7 +43,7 @@ Apresente o assunto, os objetivos da pesquisa e o que for necessário para situa
 
 = Desenvolvimento
 
-Exponha o assunto de forma ordenada. O título desta seção e as suas divisões ficam a seu critério.
+Exponha o assunto de forma ordenada, com apoio na literatura @artigo @livro. Segundo #pag(<dissertacao>, 30), a citação com o autor na frase tem esta forma. O título desta seção e as suas divisões ficam a seu critério.
 
 == Seção secundária
 
@@ -70,8 +70,7 @@ A @tab:exemplo resume os resultados.
 
 Retome os objetivos ou as hipóteses e apresente as considerações finais.
 
-// As referências e as citações entram em um lote próprio da matriz.
-#titulo-sem-num[Referências]
+#referencias(read("puc-modelos.bib"))
 
 #apendice("A", "Roteiro da entrevista")
 

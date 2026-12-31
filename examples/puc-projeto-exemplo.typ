@@ -74,7 +74,7 @@ Apresente as razões, sobretudo teóricas, que justificam a pesquisa.
 
 = Referencial teórico
 
-Apresente os conceitos e as correntes teóricas que fundamentam o projeto.
+Apresente os conceitos e as correntes teóricas que fundamentam o projeto @livro @capitulo. Segundo #pag(<artigo>, 107), a citação com o autor na frase tem esta forma.
 
 = Metodologia
 
@@ -104,8 +104,7 @@ Indique os métodos e as técnicas que serão adotados na pesquisa.
   marcacoes: ((1, 2), (2, 3, 4, 5), (5, 6, 7, 8), (7, 8, 9, 10), (10, 11)),
 )
 
-// As referências e as citações entram em um lote próprio da matriz.
-#titulo-sem-num[Referências]
+#referencias(read("puc-modelos.bib"))
 
 #apendice("A", "Roteiro da entrevista")
 Texto do apêndice.
