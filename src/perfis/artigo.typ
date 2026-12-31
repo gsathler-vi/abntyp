@@ -5,7 +5,7 @@
 
 #import "../core/setup.typ": with-abnt-setup, _vao
 #import "../core/spacing.typ": abnt-leading
-#import "../references/bibliography.typ": abnt-bibliography
+#import "referencias.typ": referencias
 #import "../templates/article.typ" as _artigo
 #import "comum.typ": aplica-perfil, _colunas, _documento
 #import "elementos.typ": _titulo
@@ -120,7 +120,7 @@
 
   // Pós-textuais, na ordem da NBR 6022: referências, apêndices, anexos e agradecimentos [A10, A12]
   show: perfil
-  if arquivo-bibliografia != none { abnt-bibliography(arquivo-bibliografia, titulo: titulo-bibliografia) }
+  if arquivo-bibliografia != none { referencias(arquivo-bibliografia, titulo: titulo-bibliografia) }
   apendices
   anexos
   if agradecimentos != none { _artigo.agradecimentos-artigo(agradecimentos) }

@@ -13,6 +13,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pdfplumber
 
+import referencias
+
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(os.path.dirname(AQUI))
 MARGEM = 3.0  # cm
@@ -827,6 +829,7 @@ def main():
                         roda(f"{doc}: {nome[6:]}", f, pdf, doc == "artigo")
         with ThreadPoolExecutor(4) as ex:
             list(ex.map(lambda n: roda(n, avulso, n, tmp), AVULSOS))
+            list(ex.map(lambda f: roda("citações e referências: " + f.__name__.replace("_", " "), f, tmp), referencias.TESTES))
         roda("sigla sem definição", erro_de_sigla, tmp)
         roda("índice sem assunto", erro_de_indice, tmp)
         roda("recursos sem total", erro_de_total, tmp)

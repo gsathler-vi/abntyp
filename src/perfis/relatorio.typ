@@ -9,16 +9,22 @@
 #import "../core/identifiers.typ": format-issn
 #import "../templates/technical-report.typ" as _rel
 #import "elementos.typ": _titulo, _cidade-e-ano, _texto-continuo
+#import "referencias.typ": referencias
+
+// O .bib dado a `relatorio()`, e se `referencias-relatorio()` já o imprimiu
+#let _bibliografia = state("puc-relatorio-bib", none)
+#let _bibliografia-impressa = state("puc-relatorio-bib-impressa", false)
 
 /// Relatório técnico. Recebe os mesmos dados do `relatorio()` do abntyp, com três mudanças:
 /// - texto contínuo: nenhuma seção abre página, nem referências, glossário, apêndices ou
 ///   anexos [R11]; só o índice e o formulário de identificação ficam em página própria;
 /// - `@rotulo` de seção primária escreve "Seção 2", e não "Capítulo 2" [R12];
 /// - o título das ilustrações sai em 12, como nos outros documentos [R13].
-#let relatorio(reiniciar-notas: false, arquivo-bibliografia: none, ..args, body) = {
-  show: _rel.relatorio.with(
-    reiniciar-notas: reiniciar-notas, arquivo-bibliografia: arquivo-bibliografia, ..args,
-  )
+#let relatorio(
+  reiniciar-notas: false, arquivo-bibliografia: none, titulo-bibliografia: "REFERÊNCIAS", ..args, body,
+) = {
+  show: _rel.relatorio.with(reiniciar-notas: reiniciar-notas, ..args)
+  _bibliografia.update((arquivo: arquivo-bibliografia, titulo: titulo-bibliografia))
   _texto-continuo.update(true)
   show heading.where(level: 1): set heading(supplement: "Seção")
   show heading.where(level: 1): it => {
@@ -33,7 +39,21 @@
   // As referências automáticas saem aqui dentro, para também não abrirem página. Se você já
   // chamou `referencias-relatorio()`, vale o lugar em que chamou.
   if arquivo-bibliografia != none {
-    context if not _rel._relatorio-bib-marcada.get() { _rel.referencias-relatorio() }
+    context if not _bibliografia-impressa.get() { referencias(arquivo-bibliografia, titulo: titulo-bibliografia) }
+  }
+}
+
+/// Referências do relatório no lugar em que você chamar, antes do glossário e dos apêndices.
+/// Usa o `arquivo-bibliografia` dado a `relatorio()`.
+#let referencias-relatorio() = {
+  _bibliografia-impressa.update(true)
+  context {
+    let b = _bibliografia.get()
+    assert(
+      b != none and b.arquivo != none,
+      message: "referencias-relatorio(): informe arquivo-bibliografia: read(\"referencias.bib\") em relatorio()",
+    )
+    referencias(b.arquivo, titulo: b.titulo)
   }
 }
 

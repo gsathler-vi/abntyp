@@ -1,0 +1,716 @@
+% Modelos de entrada do .bib para o perfil PUC Minas
+%
+% Copie o modelo da sua fonte para o seu .bib, troque a chave e os dados e apague os campos
+% que não tiver. A chave é a palavra depois de "{": em @book{silva2020, ...} ela é silva2020, e
+% no texto você escreve @silva2020 ou @silva2020[p. 45].
+%
+% O que sai de cada modelo está em puc-catalogo-referencias.typ.
+%
+% Como preencher
+%
+%   author = {Sobrenome, Nome and Sobrenome, Nome}   pessoas, separadas por "and"
+%   author = {Sobrenome, Nome and others}            et al.
+%   author = {{Nome da Instituição}}                 instituição, com chaves duplas
+%   author = {{Brasil. Ministério da Saúde}}         órgão público: primeiro a jurisdição
+%   title = {Título: subtítulo}                      escreva normal: negrito e maiúsculas são automáticos
+%   date = {2020}, {2020-03} ou {2020-03-16}         ano, ano-mês ou ano-mês-dia
+%   year = {[2020?]}                                 data incerta, do jeito que deve sair
+%   urldate = {2025-08-01}                           dia em que você acessou
+%   volume = {ano 12}                                revista ou jornal numerado por ano
+%   note = {...}                                     qualquer informação do fim da referência
+
+% == Livro (guia da PUC, 4.1)
+
+@book{livro,
+  author = {Sobrenome, Nome},
+  title = {Título do livro: subtítulo},
+  edition = {2},
+  location = {Cidade},
+  publisher = {Editora},
+  date = {2020},
+}
+
+@book{livro-autores,
+  author = {Primeiro, Nome and Segundo, Nome and Terceiro, Nome},
+  title = {Título do livro},
+  edition = {3. ed. rev. e ampl.},
+  location = {Cidade},
+  publisher = {Editora},
+  date = {2020},
+  series = {Nome da coleção},
+  number = {12},
+}
+
+@book{livro-organizador,
+  editor = {Sobrenome, Nome and Outro, Nome},
+  title = {Título do livro},
+  location = {Cidade},
+  publisher = {Editora},
+  date = {2020},
+}
+
+% editortype: coordinator (coord.), compiler (comp.) ou editor (ed.); sem ele, sai (org.)
+@book{livro-coordenador,
+  editor = {Sobrenome, Nome},
+  editortype = {coordinator},
+  title = {Título do livro},
+  location = {Cidade},
+  publisher = {Editora},
+  date = {2020},
+}
+
+% titleaddon: quem mais participou, como "Prefácio de X" ou "Ilustrações de X"
+@book{livro-traduzido,
+  author = {Sobrenome, Nome},
+  title = {Título do livro},
+  translator = {Nome do Tradutor},
+  titleaddon = {Prefácio de Fulano de Tal},
+  location = {Cidade},
+  publisher = {Editora},
+  date = {2020},
+}
+
+@book{livro-sem-autor,
+  title = {O título do livro sem autor},
+  location = {Cidade},
+  publisher = {Editora},
+  date = {2020},
+}
+
+@book{livro-instituicao,
+  author = {{Nome da Instituição}},
+  title = {Título do livro},
+  location = {Cidade},
+  publisher = {Sigla},
+  date = {2020},
+}
+
+@book{livro-orgao-publico,
+  author = {{Brasil. Ministério da Saúde}},
+  title = {Título do guia},
+  location = {Brasília, DF},
+  publisher = {Ministério da Saúde},
+  date = {2020},
+}
+
+% Sem os dois campos sairia igual, mas o quadro de pendências cobraria: escreva assim quando
+% a obra não traz mesmo o local ou a editora
+@book{livro-sem-local,
+  author = {Sobrenome, Nome},
+  title = {Título do livro},
+  location = {[S. l.]},
+  publisher = {[s. n.]},
+  date = {1990},
+}
+
+@book{livro-data-incerta,
+  author = {Sobrenome, Nome},
+  title = {Título do livro},
+  location = {Cidade},
+  publisher = {Editora},
+  year = {[197-?]},
+}
+
+@book{livro-volumes,
+  author = {Sobrenome, Nome},
+  title = {Título da obra em volumes},
+  location = {Cidade},
+  publisher = {Editora},
+  date = {1998/2003},
+  volumes = {4},
+}
+
+% == Livro em meio eletrônico (4.2)
+
+@book{ebook,
+  author = {Sobrenome, Nome},
+  title = {Título do livro},
+  location = {Cidade},
+  publisher = {Editora},
+  date = {2020},
+  note = {E-book},
+}
+
+@book{ebook-online,
+  author = {Sobrenome, Nome},
+  title = {Título do livro},
+  location = {Cidade},
+  publisher = {Editora},
+  date = {2020},
+  note = {E-book},
+  url = {https://www.exemplo.com.br/livro.pdf},
+  urldate = {2025-08-01},
+}
+
+% == Capítulo e verbete (4.3 e 4.4)
+
+@incollection{capitulo,
+  author = {Sobrenome, Nome},
+  title = {Título do capítulo: subtítulo},
+  editor = {Organizador, Nome},
+  booktitle = {Título do livro: subtítulo},
+  edition = {2},
+  location = {Cidade},
+  publisher = {Editora},
+  date = {2020},
+  pages = {15-28},
+}
+
+@inbook{capitulo-mesmo-autor,
+  author = {Sobrenome, Nome},
+  title = {Título do capítulo},
+  bookauthor = {Sobrenome, Nome},
+  booktitle = {Título do livro},
+  location = {Cidade},
+  publisher = {Editora},
+  date = {2020},
+  volume = {1},
+  pages = {15-28},
+}
+
+@inreference{verbete,
+  title = {Palavra do verbete},
+  editor = {Organizador, Nome},
+  booktitle = {Título do dicionário},
+  location = {Cidade},
+  publisher = {Editora},
+  date = {2020},
+  pages = {42},
+}
+
+% == Bíblia (4.5)
+
+@book{biblia,
+  title = {Bíblia sagrada},
+  translator = {Nome do Tradutor},
+  location = {Cidade},
+  publisher = {Editora},
+  date = {2002},
+}
+
+% == Tese, dissertação e TCC (4.6)
+
+@thesis{tese,
+  author = {Sobrenome, Nome},
+  title = {Título da tese: subtítulo},
+  date = {2020},
+  type = {Tese (Doutorado em Letras)},
+  institution = {Pontifícia Universidade Católica de Minas Gerais},
+  location = {Belo Horizonte},
+}
+
+@thesis{dissertacao,
+  author = {Sobrenome, Nome},
+  title = {Título da dissertação},
+  date = {2020},
+  type = {Dissertação (Mestrado em Administração)},
+  institution = {Pontifícia Universidade Católica de Minas Gerais},
+  location = {Belo Horizonte},
+  url = {https://bib.pucminas.br/exemplo.pdf},
+  urldate = {2025-08-01},
+}
+
+@thesis{tcc,
+  author = {Sobrenome, Nome},
+  title = {Título do trabalho},
+  date = {2020},
+  type = {Trabalho de Conclusão de Curso (Graduação em Direito)},
+  institution = {Pontifícia Universidade Católica de Minas Gerais},
+  location = {Belo Horizonte},
+}
+
+@inthesis{capitulo-de-tese,
+  author = {Sobrenome, Nome},
+  title = {Título do capítulo},
+  booktitle = {Título da tese},
+  date = {2020},
+  type = {Tese (Doutorado em Letras)},
+  institution = {Pontifícia Universidade Católica de Minas Gerais},
+  location = {Belo Horizonte},
+  pages = {18-25},
+}
+
+% == Leis (4.7)
+%
+% title é o nome da lei, e titleaddon, a ementa. Com journaltitle (Diário Oficial), o negrito
+% vai para o diário; sem ele, para o nome da lei.
+
+@legislation{constituicao,
+  author = {{Brasil}},
+  title = {[Constituição (1988)]. Constituição da República Federativa do Brasil},
+  location = {Brasília, DF},
+  publisher = {Presidência da República},
+  year = {[2025]},
+  url = {https://www.exemplo.gov.br/constituicao.htm},
+  urldate = {2025-08-01},
+}
+
+@legislation{lei-diario-oficial,
+  author = {{Brasil}},
+  title = {Lei nº 1.234, de 5 de março de 2020},
+  titleaddon = {Dispõe sobre o assunto da lei e dá outras providências},
+  journaltitle = {Diário Oficial da União: seção 1},
+  location = {Brasília, DF},
+  volume = {ano 157},
+  number = {45},
+  pages = {2},
+  date = {2020-03-06},
+}
+
+@legislation{lei-online,
+  author = {{Minas Gerais}},
+  title = {Lei nº 12.345, de 5 de março de 2020},
+  titleaddon = {Institui o assunto da lei},
+  location = {Belo Horizonte},
+  publisher = {Assembleia Legislativa do Estado de Minas Gerais},
+  date = {2020},
+  url = {https://www.exemplo.mg.gov.br/lei},
+  urldate = {2025-08-01},
+}
+
+% A entrada é pelo autor do projeto
+@legislation{projeto-de-lei,
+  author = {Sobrenome, Nome},
+  title = {Projeto de Lei nº 123/2020},
+  titleaddon = {Dispõe sobre o assunto do projeto},
+  location = {Brasília, DF},
+  publisher = {Câmara dos Deputados},
+  date = {2020-08-23},
+}
+
+% == Jurisprudência (4.8)
+%
+% nameaddon é o tribunal; eventdate, a data do julgamento ("julgado em").
+
+@jurisdiction{decisao-em-revista,
+  author = {{Brasil}},
+  nameaddon = {Supremo Tribunal Federal (2. Turma)},
+  title = {Recurso Extraordinário 123456/MG},
+  titleaddon = {Assunto da ementa. Outro assunto. Relatora: Min. Nome da Ministra},
+  eventdate = {2020-11-29},
+  journaltitle = {Título da revista: subtítulo},
+  location = {São Paulo},
+  volume = {28},
+  number = {327},
+  pages = {226-230},
+  date = {2021},
+}
+
+@jurisdiction{decisao-online,
+  author = {{Minas Gerais}},
+  nameaddon = {Tribunal de Justiça (2. Câmara Cível)},
+  title = {Apelação Cível nº 1.0024.07.803827-0/001},
+  titleaddon = {Assunto da ementa. Relator: Des. Nome do Relator},
+  eventdate = {2020-05-04},
+  location = {Belo Horizonte},
+  publisher = {TJMG},
+  date = {2020},
+  url = {https://www.exemplo.jus.br/decisao},
+  urldate = {2025-08-01},
+}
+
+% == Portaria, resolução, parecer, edital (4.9)
+
+@legislation{portaria,
+  author = {{Brasil. Ministério da Saúde}},
+  title = {Portaria nº 85, de 31 de janeiro de 2020},
+  titleaddon = {Altera o assunto da portaria},
+  journaltitle = {Diário Oficial da União: seção 1},
+  location = {Brasília, DF},
+  number = {23},
+  pages = {66},
+  date = {2020-02-01},
+}
+
+@legislation{resolucao,
+  author = {{Nome da Universidade. Conselho Universitário}},
+  title = {Resolução nº 01/2020, de 29 de março de 2020},
+  titleaddon = {Dispõe sobre o assunto da resolução},
+  location = {Cidade},
+  publisher = {Conselho Universitário},
+  date = {2020},
+}
+
+% == Documento civil (4.10)
+
+@misc{certidao,
+  author = {{São Carlos (SP). Cartório de Registro Civil}},
+  title = {Certidão de nascimento [de] Nome da Pessoa},
+  note = {Registro em: 9 ago. 1979},
+}
+
+% == Revista e jornal (4.11)
+%
+% date com intervalo vira período: 2020-07/2020-08 sai jul./ago. 2020. langid = {english}
+% escreve os meses em inglês.
+
+@article{artigo,
+  author = {Sobrenome, Nome and Outro, Nome},
+  title = {Título do artigo: subtítulo},
+  journaltitle = {Título da Revista: subtítulo},
+  location = {Cidade},
+  volume = {5},
+  number = {9},
+  pages = {106-128},
+  date = {2020-12},
+}
+
+% eid é o número do artigo que não tem páginas
+@article{artigo-online,
+  author = {Sobrenome, Nome and others},
+  title = {Título do artigo},
+  journaltitle = {Título da Revista},
+  location = {Cidade},
+  volume = {52},
+  eid = {e03304},
+  date = {2020},
+  doi = {10.1234/exemplo.2020},
+  url = {https://www.exemplo.com.br/artigo},
+  urldate = {2025-08-01},
+}
+
+@article{artigo-suplemento,
+  author = {Sobrenome, Nome},
+  title = {Título do artigo},
+  journaltitle = {Título da Revista},
+  location = {Cidade},
+  volume = {18},
+  number = {4},
+  pages = {1-7},
+  date = {2020-07/2020-08},
+  note = {Suplemento 1},
+}
+
+@article{artigo-em-ingles,
+  author = {Sobrenome, Nome},
+  title = {The title of the article},
+  journaltitle = {Journal Title},
+  volume = {283},
+  number = {14},
+  pages = {1853-1857},
+  date = {2020-04},
+  langid = {english},
+}
+
+@article{entrevista,
+  author = {Entrevistado, Nome},
+  title = {Título da entrevista},
+  titleaddon = {[Entrevista cedida a] Nome do Entrevistador},
+  journaltitle = {Título da Revista},
+  location = {Cidade},
+  number = {79},
+  pages = {10-14},
+  date = {2020-03},
+}
+
+@review{resenha,
+  author = {Sobrenome, Nome},
+  title = {Título da resenha},
+  journaltitle = {Título da Revista},
+  location = {Cidade},
+  volume = {26},
+  number = {2},
+  pages = {1115-1118},
+  date = {2020},
+  note = {Resenha da obra de: AUTOR, Nome. Título da obra. Cidade: Editora, 2015},
+}
+
+@article{jornal,
+  author = {Sobrenome, Nome},
+  title = {Título da matéria},
+  journaltitle = {Nome do Jornal},
+  location = {Cidade},
+  volume = {ano 131},
+  number = {42656},
+  date = {2020-08-01},
+  caderno = {Economia},
+  pages = {B1},
+}
+
+@article{jornal-sem-autor,
+  title = {Título da matéria sem autor},
+  journaltitle = {Nome do Jornal},
+  location = {Cidade},
+  date = {2020-08-01},
+  url = {https://www.exemplo.com.br/materia},
+  urldate = {2025-08-01},
+}
+
+% date aberto (1998/) é revista ainda em publicação
+@periodical{revista-inteira,
+  title = {Título da revista: subtítulo},
+  location = {Cidade},
+  publisher = {Editora},
+  date = {1998/},
+}
+
+@periodical{fasciculo,
+  title = {Título da revista},
+  location = {Cidade},
+  publisher = {Editora},
+  volume = {38},
+  number = {9},
+  date = {2020-09},
+  note = {Edição especial: Tema do número},
+}
+
+% == Eventos (4.12)
+%
+% Para dois eventos juntos, separe por ponto e vírgula: {Congresso X, 5.; Encontro Y, 2.}
+
+@inproceedings{trabalho-em-evento,
+  author = {Sobrenome, Nome},
+  title = {Título do trabalho},
+  eventtitle = {Congresso Brasileiro do Assunto, 3.},
+  eventdate = {2019},
+  venue = {Belém},
+  booktitle = {Anais},
+  location = {Porto Alegre},
+  publisher = {Editora},
+  date = {2020},
+  pages = {1-12},
+}
+
+@proceedings{anais,
+  eventtitle = {Congresso Brasileiro do Assunto, 3.},
+  eventdate = {2019},
+  venue = {Belém},
+  title = {Anais},
+  location = {Porto Alegre},
+  publisher = {Editora},
+  date = {2020},
+}
+
+@article{trabalho-em-revista,
+  author = {Sobrenome, Nome},
+  title = {Título do trabalho},
+  journaltitle = {Título da Revista},
+  location = {Cidade},
+  pages = {271-273},
+  date = {2020-11},
+  note = {Suplemento 1. Trabalho apresentado no 3º Congresso do Assunto, 2020, Belém},
+}
+
+@unpublished{trabalho-apresentado,
+  author = {Sobrenome, Nome},
+  title = {Título do trabalho},
+  date = {2020},
+  eventtitle = {Congresso Brasileiro do Assunto, 13.},
+  venue = {Maceió},
+}
+
+% == Internet, programas e inteligência artificial (4.13)
+
+@online{site,
+  author = {{Nome da Instituição}},
+  title = {Título da página},
+  location = {Cidade},
+  date = {2020},
+  url = {https://www.exemplo.com.br/pagina},
+  urldate = {2025-08-01},
+}
+
+% Com o nome do site em titleaddon, a notícia sai como matéria de revista
+@online{noticia,
+  author = {Sobrenome, Nome},
+  title = {Título da notícia},
+  titleaddon = {Nome do Site},
+  date = {2020-04-06},
+  url = {https://www.exemplo.com.br/noticia},
+  urldate = {2025-08-01},
+}
+
+@software{programa,
+  author = {{Nome da Empresa}},
+  title = {Nome do programa},
+  version = {10.11},
+  location = {Cidade},
+  date = {2020},
+}
+
+@software{inteligencia-artificial,
+  author = {{Nome da Empresa}},
+  title = {Nome do modelo},
+  version = {4},
+  location = {Cidade},
+  date = {2025},
+  note = {Inteligência Artificial. Prompt: Texto do pedido que você fez?},
+  url = {https://www.exemplo.com/},
+  urldate = {2025-08-01},
+}
+
+% == Redes sociais e blog (4.14)
+
+@online{rede-social,
+  author = {{Nome do Perfil}},
+  title = {Texto ou título da publicação},
+  location = {Cidade},
+  date = {2020-12-23},
+  howpublished = {Instagram: @perfil},
+  url = {https://www.exemplo.com/publicacao},
+  urldate = {2025-08-01},
+}
+
+@online{blog,
+  author = {Sobrenome, Nome},
+  title = {Título do texto},
+  bookauthor = {Sobrenome, Nome},
+  booktitle = {Título do blog},
+  location = {Cidade},
+  date = {2020-09-20},
+  url = {https://www.exemplo.com.br/blog},
+  urldate = {2025-08-01},
+}
+
+% == Correspondência (4.15)
+
+@letter{carta,
+  author = {Remetente, Nome},
+  title = {[Correspondência]},
+  titleaddon = {Destinatário: Nome do Destinatário},
+  location = {Cidade},
+  date = {1979-06-06},
+  note = {1 carta},
+}
+
+% == Vídeo e som (4.16 e 4.17)
+%
+% A entrada é pelo título. duracao aceita "3 min" ou "3:05", como no Zotero.
+
+@movie{filme,
+  title = {Título do filme},
+  titleaddon = {Direção: Nome do Diretor. Produção: Nome do Produtor},
+  location = {Cidade},
+  publisher = {Produtora},
+  date = {2003},
+  note = {1 DVD (112 min), son., color.},
+}
+
+@video{video-online,
+  title = {Título do vídeo: subtítulo},
+  titleaddon = {Nome do canal},
+  location = {Cidade},
+  publisher = {Produtora},
+  date = {2020-07-07},
+  duracao = {3 min},
+  url = {https://www.exemplo.com/video},
+  urldate = {2025-08-01},
+}
+
+@audio{podcast,
+  title = {Título do episódio},
+  titleaddon = {[Locução de]: Nome do Locutor},
+  publisher = {Nome da produtora},
+  date = {2020-03-19},
+  note = {Podcast},
+  url = {https://www.exemplo.com/podcast},
+  urldate = {2025-08-01},
+}
+
+@music{disco,
+  title = {Título do disco},
+  titleaddon = {Intérprete: Nome do Intérprete},
+  location = {Cidade},
+  publisher = {Gravadora},
+  date = {2005},
+  howpublished = {1 CD},
+  duracao = {37 min},
+}
+
+@music{faixa-de-disco,
+  title = {Título da música},
+  titleaddon = {Intérprete: Nome. Compositor: Nome},
+  booktitle = {Título do disco},
+  booktitleaddon = {Intérprete: Nome},
+  location = {Cidade},
+  publisher = {Gravadora},
+  date = {2005},
+  note = {1 CD, faixa 7},
+}
+
+% == Imagem, mapa e objeto (4.18 a 4.20)
+
+@artwork{fotografia,
+  author = {Sobrenome, Nome},
+  title = {Título da fotografia},
+  date = {1980},
+  note = {1 fotografia},
+}
+
+% Obra sem título: entre colchetes
+@artwork{pintura,
+  author = {Sobrenome, Nome},
+  title = {[Sem título]},
+  date = {1990},
+  note = {Pintura, óleo sobre tela, 35 × 53 cm},
+}
+
+@misc{mapa,
+  author = {{Nome da Instituição}},
+  title = {Título do mapa},
+  location = {Cidade},
+  publisher = {Sigla},
+  date = {1994},
+  howpublished = {1 mapa, color.},
+  escala = {1:600.000},
+}
+
+% == Partitura e patente (4.21 e 4.22)
+
+@misc{partitura,
+  author = {Compositor, Nome},
+  title = {Título da obra},
+  titleaddon = {Piano},
+  location = {Cidade},
+  publisher = {Editora},
+  date = {1980},
+  note = {1 partitura},
+}
+
+% eventdate é o depósito, e date, a concessão
+@patent{patente,
+  author = {Inventor, Nome},
+  title = {Título da patente},
+  holder = {{Nome da Instituição}},
+  nameaddon = {Procurador: Nome do Procurador},
+  number = {BR n. PI0600460-1A},
+  eventdate = {2006-01-27},
+  date = {2008-03-25},
+}
+
+% == Outros (4.23)
+
+@book{enciclica,
+  author = {{Francisco, Papa}},
+  title = {Carta encíclica \emph{Título em Latim}: subtítulo},
+  location = {Cidade},
+  publisher = {Editora},
+  date = {2015},
+}
+
+@report{relatorio,
+  author = {{Nome da Instituição}},
+  title = {Título do relatório},
+  location = {Cidade},
+  institution = {Sigla},
+  date = {2020},
+}
+
+@standard{norma,
+  author = {{Associação Brasileira de Normas Técnicas}},
+  title = {Informação e documentação: título da norma},
+  number = {ABNT NBR 1234},
+  edition = {4},
+  location = {Rio de Janeiro},
+  publisher = {ABNT},
+  date = {2020},
+}
+
+% O que não couber em nenhum tipo: a referência inteira em "referencia". Os outros campos
+% servem para a chamada no texto e para a ordem alfabética.
+@misc{documento-de-arquivo,
+  author = {{Nome do Arquivo Público}},
+  title = {Título do fundo},
+  date = {1737},
+  referencia = {NOME DO ARQUIVO PÚBLICO. \textbf{Título do fundo}, cx. 10, doc. 20, 1737.},
+}

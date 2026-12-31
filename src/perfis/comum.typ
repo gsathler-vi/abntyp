@@ -12,6 +12,7 @@
 #import "../elements/toc.typ" as _toc
 #import "../text/tables.typ" as _tables
 #import "../text/figures.typ" as _figures
+#import "citacoes.typ": _regras-citacoes
 
 // ---------------------------------------------------------------------------
 // Seções e sumário
@@ -444,7 +445,8 @@
 /// Aplica as regras comuns. É o que `puc()` faz; os modelos usam também nas partes que saem
 /// antes ou depois do texto, como o resumo do artigo.
 #let aplica-perfil(
-  documento: "trabalho", siglas: (:), numerar-equacoes: "rotuladas", enumeracao: "abnt", body,
+  documento: "trabalho", siglas: (:), numerar-equacoes: "rotuladas", enumeracao: "abnt", chamada: auto,
+  pendencias: auto, body,
 ) = {
   assert(
     documento in ("trabalho", "projeto", "relatorio", "artigo"),
@@ -456,5 +458,6 @@
   show: _regras-ilustracoes.with(lado: if documento == "artigo" { left } else { center })
   show: _regras-equacoes.with(numerar: numerar-equacoes)
   show: _regras-siglas.with(siglas: siglas)
+  show: _regras-citacoes.with(chamada: chamada, pendencias: pendencias)
   body
 }

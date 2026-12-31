@@ -8,6 +8,7 @@
 #import "../templates/research-project.typ" as _projeto
 #import "comum.typ": moeda, aplica-perfil
 #import "elementos.typ": capa, folha-rosto, glossario
+#import "referencias.typ": referencias
 
 /// Projeto de pesquisa. Os dados podem vir aqui, como no abntyp, ou em `dados()`, como no
 /// trabalho acadêmico. Aceita também `faculdade`, `programa`, `natureza` e `objetivo`.
@@ -39,14 +40,11 @@
   show: normas-abnt.with(
     fonte: fonte, frente-verso: frente-verso, paginacao: paginacao, pagina-inicial: pagina-inicial,
     enumeracao: enumeracao, reiniciar-notas: reiniciar-notas,
-    // Com outros pós-textuais por parâmetro, as referências precisam sair antes deles
-    arquivo-bibliografia: if (glossario, apendices, anexos, indice).all(x => x == none) { arquivo-bibliografia },
-    titulo-bibliografia: titulo-bibliografia,
   )
   body
-  if (glossario, apendices, anexos, indice).any(x => x != none) {
+  if (arquivo-bibliografia, glossario, apendices, anexos, indice).any(x => x != none) {
     show: aplica-perfil.with(documento: "projeto", enumeracao: enumeracao)
-    if arquivo-bibliografia != none { _projeto.abnt-bibliography(arquivo-bibliografia, titulo: titulo-bibliografia) }
+    if arquivo-bibliografia != none { referencias(arquivo-bibliografia, titulo: titulo-bibliografia) }
     glossario
     apendices
     anexos
