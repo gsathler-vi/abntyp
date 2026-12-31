@@ -34,7 +34,7 @@ artigo-suplemento       | SOBRENOME, Nome. Título do artigo. **Título da Revis
 artigo-em-ingles        | SOBRENOME, Nome. The title of the article. **Journal Title**, v. 283, n. 14, p. 1853-1857, Apr. 2020.
 entrevista              | ENTREVISTADO, Nome. Título da entrevista. [Entrevista cedida a] Nome do Entrevistador. **Título da Revista**, Cidade, n. 79, p. 10-14, mar. 2020.
 resenha                 | SOBRENOME, Nome. Título da resenha. **Título da Revista**, Cidade, v. 26, n. 2, p. 1115-1118, 2020. Resenha da obra de: AUTOR, Nome. Título da obra. Cidade: Editora, 2015.
-jornal                  | SOBRENOME, Nome. Título da matéria. **Nome do Jornal**, Cidade, ano 131, n. 42656, 1 ago. 2020. Economia, p. B1.
+jornal                  | SOBRENOME, Nome. Título da matéria. **Nome do Jornal**, Cidade, ano 131, n. 12345, 1 ago. 2020. Economia, p. B1.
 jornal-sem-autor        | TÍTULO da matéria sem autor. **Nome do Jornal**, Cidade, 1 ago. 2020. Disponível em: https://www.exemplo.com.br/materia. Acesso em: 1 ago. 2025.
 revista-inteira         | TÍTULO DA REVISTA: subtítulo. Cidade: Editora, 1998- .
 fasciculo               | TÍTULO DA REVISTA. Cidade: Editora, v. 38, n. 9, set. 2020. Edição especial: Tema do número.
@@ -58,7 +58,7 @@ fotografia              | SOBRENOME, Nome. **Título da fotografia**. 1980. 1 fo
 pintura                 | SOBRENOME, Nome. [**Sem título**]. 1990. Pintura, óleo sobre tela, 35 × 53 cm.
 mapa                    | NOME DA INSTITUIÇÃO. **Título do mapa**. Cidade: Sigla, 1994. 1 mapa, color. Escala 1:600.000.
 partitura               | COMPOSITOR, Nome. **Título da obra**. Piano. Cidade: Editora, 1980. 1 partitura.
-patente                 | INVENTOR, Nome. **Título da patente**. Depositante: Nome da Instituição. Procurador: Nome do Procurador. BR n. PI0600460-1A. Depósito: 27 jan. 2006. Concessão: 25 mar. 2008.
+patente                 | INVENTOR, Nome. **Título da patente**. Depositante: Nome da Instituição. Procurador: Nome do Procurador. BR n. PI0000000-0A. Depósito: 27 jan. 2020. Concessão: 25 mar. 2022.
 enciclica               | FRANCISCO, Papa. **Carta encíclica _Título em Latim_**: subtítulo. Cidade: Editora, 2015.
 relatorio               | NOME DA INSTITUIÇÃO. **Título do relatório**. Cidade: Sigla, 2020.
 norma                   | ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. **ABNT NBR 1234**: informação e documentação: título da norma. 4. ed. Rio de Janeiro: ABNT, 2020.

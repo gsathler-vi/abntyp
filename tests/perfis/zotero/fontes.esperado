@@ -8,7 +8,7 @@ zt-dicionario       | NEVES, Nicola. Ética. _In_: DICIONÁRIO de exemplo. 5. ed
 zt-artigo           | DEL PORTO, Ana; SOUZA, B. Título do artigo: subtítulo. **Revista Exemplo**, São Paulo, v. 5, n. 3/4, p. 10-20, jul./ago. 2020. DOI: https://doi.org/10.1234/exemplo. Disponível em: https://exemplo.org/artigo. Acesso em: 1 ago. 2025.
 zt-preprint         | DOE, Jane; ROE, Richard. The title of a preprint. **arXiv**, 12 June 2017. DOI: https://doi.org/10.48550/arXiv.1706.00000. Disponível em: https://exemplo.org/preprint. Acesso em: 1 ago. 2025.
 zt-revista          | LIMA, Ana. Título da reportagem. **Nome da revista**, v. 51, n. 12, p. 60-65, 21 mar. 2018.
-zt-jornal           | ROCHA, Lu. Título da matéria. **Nome do jornal**, São Paulo, ano 131, n. 42656, 1 ago. 2010. Economia, p. B1.
+zt-jornal           | ROCHA, Lu. Título da matéria. **Nome do jornal**, São Paulo, ano 131, n. 12345, 1 ago. 2010. Economia, p. B1.
 zt-noticia          | VELOSO, N. Título da notícia com 5 dados. **Nome do portal**, 6 abr. 2023. Disponível em: https://exemplo.org/noticia. Acesso em: 1 ago. 2025.
 zt-site             | TÍTULO da página. **PUC Minas**, 2024. Disponível em: https://exemplo.org/site. Acesso em: 1 ago. 2025.
 zt-blog             | PRADO, Marcelo. Título da postagem. _In_: PRADO, Marcelo. **Nome do blog**. São Paulo, 20 set. 2013. Disponível em: https://exemplo.org/blog. Acesso em: 1 ago. 2025.
@@ -32,7 +32,7 @@ zt-youtube          | TÍTULO do vídeo. Biblioteca Exemplo. [_S. l.: s. n._], 1
 zt-podcast          | SILVEIRA, Luciana. Título do episódio. Participação: Marcos Becker. _In_: NOME do podcast. [_S. l._]: Plataforma, 31 jan. 2013. _Podcast_ (25 min). Disponível em: https://exemplo.org/podcast. Acesso em: 1 ago. 2025.
 zt-disco            | NOME do disco. Intérprete: Cantor. Rio de Janeiro: Gravadora, 2005. 1 CD (37 min).
 zt-radio            | TÍTULO da reportagem. Apresentação: Ana Souza. _In_: JORNAL da manhã. Belo Horizonte: Rádio Exemplo, 6 maio 2019. 1 áudio (30 min).
-zt-entrevista       | HAMEL, Gary. **Título da entrevista**. [Entrevista cedida a] Chris Santos. 2 jan. 2020.
+zt-entrevista       | RAMOS, Gil. **Título da entrevista**. [Entrevista cedida a] Chris Santos. 2 jan. 2020.
 zt-carta            | PIRES, Luiz. [**Correspondência**]. Destinatário: Moisés Veiga. Porto Alegre, 6 jun. 1979. 1 cartão pessoal.
 zt-email            | REIS, Ana. **Assunto da mensagem**. Destinatário: Caio Dias. Belo Horizonte, 3 fev. 2020. 1 mensagem eletrônica.
 zt-quadro           | PINTO, Pablo. **Nome do quadro**. 1901. Pintura, óleo sobre tela, 35 x 53 cm.
