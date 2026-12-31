@@ -10,7 +10,7 @@ Zotero  →  zotero.bib  →  @silva2020 no texto  →  referência pronta no PD
 O roteiro acrescenta ao `.bib` dados que a PUC pede e que a extensão deixa de fora, como duração do
 vídeo, destinatário da carta, data do julgamento e escala do mapa. Ele não altera as suas fontes.
 
-Testado com o Zotero 10.0.10 e a Better BibTeX 9.0.81, com fontes simuladas.
+Testado com o Zotero 10.0.10 e a Better BibTeX 9.0.81: as 40 fontes de teste saíram certas.
 
 ## Configurar uma vez
 
@@ -103,9 +103,12 @@ como `OCLC` e `Page Version ID`, não saem.
 `tests/perfis/zotero/fontes.json` tem 40 fontes inventadas, uma para cada situação.
 
 1. No Zotero, **Arquivo > Importar...** (*File > Import…*), opção **Um arquivo** (*A file*), e escolha
-   `fontes.json`. As fontes entram em uma coleção nova, que você pode apagar depois.
-2. Exporte essa coleção como no passo 3, sem marcar **Manter atualizado**.
+   `fontes.json`. As fontes entram em uma coleção nova, chamada `fontes`.
+2. Exporte essa coleção como no passo 3, sem marcar **Manter atualizado**. O Zotero sugere a pasta do
+   arquivo importado; escolha a do seu trabalho.
 3. Compare as referências do arquivo com as de `tests/perfis/zotero/fontes.esperado`.
+4. Apague a coleção com o botão direito, em **Delete Collection and Items…**. A opção que só apaga a
+   coleção deixa as 40 fontes na biblioteca.
 
 ## Se algo sair errado
 

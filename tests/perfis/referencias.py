@@ -78,7 +78,7 @@ def modelos(tmp):
 
 def fontes_do_zotero(tmp):
     """Cada tipo de fonte do Zotero, exportado pela Better BibTeX com o roteiro da PUC."""
-    confere_arquivo("/tests/perfis/zotero/fontes.bib", "zotero/fontes.esperado")
+    confere_arquivo("/tests/perfis/zotero/exportado.bib", "zotero/fontes.esperado")
 
 
 def leitura(tmp):
