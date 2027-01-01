@@ -49,7 +49,7 @@ Este trabalho segue as normas da #sigla("ABNT") @silva2020[p. 45].
 #referencias(read("referencias.bib"))
 ```
 
-O caminho mais rápido é copiar um exemplo completo, que já traz as partes na ordem certa e lembretes nas linhas `ORIENTAÇÃO`. Na cópia, ajuste o `#import` e o nome do `.bib`.
+O caminho mais rápido é copiar um exemplo completo, que já traz as partes na ordem certa e lembretes nas linhas `ORIENTAÇÃO`. Copie junto o `abntyp/examples/puc-modelos.bib`, que traz as obras citadas nele, e na cópia ajuste só o `#import`, para `abntyp/src/perfis/puc.typ`. Depois troque as citações e o `.bib` pelos seus.
 
 | Documento | Vem antes de `puc` | `puc.with(documento: ...)` | Exemplo |
 |---|---|---|---|
@@ -95,7 +95,7 @@ A explicação completa de cada uma está nos comentários do código, em [`src/
 | `#sigla("ABNT")` | Nome completo na primeira vez, só a sigla depois. Plural com `plural: true` |
 | `#lista-siglas()` | Lista montada com as siglas usadas no texto |
 | `#lista-ilustracoes()` | Uma lista para cada tipo: figuras, gráficos, quadros, mapas... |
-| `#container(tipo: "grafico", titulo: ..., fonte: ...)[...]` | Ilustração com título e fonte. O nome vem do tipo |
+| `#container(tipo: "gráfico", titulo: ..., fonte: ...)[...]` | Ilustração com título e fonte. O nome vem do tipo |
 | `#tabela(...)` | Tabela no padrão do IBGE. Se não couber na página, divide-se sozinha |
 | `#indice-assuntos()` | Índice com os termos marcados por `#idx("termo")` |
 | `#moeda(2500.5)` | 2.500,50. Com `simbolo: true`, R$ 2.500,50 |
@@ -117,7 +117,7 @@ A explicação completa de cada uma está nos comentários do código, em [`src/
   typst compile --root . examples/puc-catalogo-referencias.typ catalogo.pdf
   ```
 
-- **Fonte que não se encaixa em nenhum tipo:** use `@misc` com `referencia = {texto pronto}`. Ela entra na ordem alfabética sozinha.
+- **Fonte que não se encaixa em nenhum tipo:** use `@misc` com `referencia = {texto pronto}`, mais `author` (ou `title`) e `date`, que servem à chamada no texto. Ela entra na ordem alfabética sozinha.
 - **Zotero:** siga o [passo a passo](../src/perfis/zotero/LEIA-ME.md).
 
 ## O que o modelo não confere

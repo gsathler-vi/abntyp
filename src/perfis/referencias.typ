@@ -7,7 +7,7 @@
 // Para mudar uma referência, comece pela tabela `_modelos`: ela diz que função cuida de cada
 // `@tipo`, e cada função lista os elementos na ordem em que saem.
 
-#import "bib.typ": indice, entrada, _campos, nomes, limpa, limpa-endereco, idioma, data-de, data-curta, italico, negrito, endereco, sem-marcas, conteudo, texto-de, re-fasciculo, rx, para-ordenar
+#import "bib.typ": indice, entrada, _campos, nomes, limpa, limpa-endereco, idioma, data-de, data-curta, italico, negrito, endereco, sem-marcas, conteudo, texto-de, re-fasciculo, re-romano, rx, para-ordenar
 #import "../core/spacing.typ": abnt-leading, abnt-top-edge, abnt-bottom-edge
 #import "../references/ajustes.typ": ajustes-abnt
 
@@ -44,10 +44,18 @@
 
 // Só o começo vai em maiúsculas: BRASIL. Ministério da Saúde; SÃO PAULO (Estado) [F07];
 // JOÃO PAULO II, Papa; EMMANUEL (Espírito) [F08]; CONGRESSO DE X, 3., 2010, Belém
+// O ponto de abreviatura não separa as partes do nome: Escola Estadual Dr. Lucas Machado
+#let _guarda-abreviatura(s) = {
+  let re = rx("(^| )(Dra?|Profa?|Sra?|St[oa]|Pe|Eng|Gen|Cel|Mal|Mons|Pres|Gov|\p{Lu})\. ")
+  for _ in range(2) { s = s.replace(re, m => m.captures.join() + "\u{E026} ") }
+  s
+}
+
 #let _entidade(s) = {
-  let titulos = "Papa|Santo|Santa|São|Padre|Pe\.|Dom|Frei|Madre|Irmão|Irmã|Bispo|Arcebispo|Cardeal|Beato|Beata"
+  let s = _guarda-abreviatura(s)
+  let titulos = "Papa|Santo|Santa|São|Padre|Pe\u{E026}|Dom|Frei|Madre|Irmão|Irmã|Bispo|Arcebispo|Cardeal|Beato|Beata"
   let m = s.match(rx("^(.{3,}?)( \(.*|\. .*|, (?:" + titulos + ")(?: .*)?|, (?:\d+\.|\d{4}\b).*)$"))
-  if m == none { upper(s) } else { upper(m.captures.first()) + m.captures.last() }
+  (if m == none { upper(s) } else { upper(m.captures.first()) + m.captures.last() }).replace("\u{E026}", ".")
 }
 
 #let _na-lista(n) = if n.tipo == "entidade" { _entidade(n.nome) } else {
@@ -75,6 +83,11 @@
   compilador: ("comp.", "Compilado por "), "org.": ("org.", "Organizado por "),
   "coord.": ("coord.", "Coordenado por "), "comp.": ("comp.", "Compilado por "), "ed.": ("ed.", "Editado por "),
   director: ("dir.", "Direção: "), scriptwriter: ("rot.", "Roteiro: "),
+  organizadora: ("org.", "Organizado por "), org: ("org.", "Organizado por "),
+  coordenadora: ("coord.", "Coordenado por "), coord: ("coord.", "Coordenado por "),
+  compiladora: ("comp.", "Compilado por "), comp: ("comp.", "Compilado por "),
+  editora: ("ed.", "Editado por "), ed: ("ed.", "Editado por "),
+  diretor: ("dir.", "Direção: "), diretora: ("dir.", "Direção: "),
 )
 #let _papel(r) = {
   let p = lower(r.at("editortype", default: "organizer"))
@@ -229,13 +242,16 @@
   // Fascículo com texto ("Edição especial") sai como está; `issue` numérico também é fascículo
   let n = _g(r, "number")
   if n == none and "issue" in r and r.issue.match(re-fasciculo) != none { n = r.issue }
-  if n == none { none } else if n.match(rx("^\p{L}+\. ")) != none { n } else { "n. " + n }
+  if n == none { return none }
+  let n = n.replace(rx("^n\. ?"), "")
+  if n.match(rx("^\p{L}+\. |^\p{L}?\p{Ll}{2}")) != none { n } else { "n. " + n }
 }
 #let _paginas(r) = {
   let p = _g(r, "pages")
   if p == none { return none }
   let p = p.replace(rx("\s*[–—-]+\s*"), "-")
-  if p.match(rx("^(?:p|f|l|pp)\. ")) != none { return p }
+  let m = p.match(rx("^(pp?|f|l)\. ?(.+)$")) // já com a abreviatura: "p.45"
+  if m != none { return m.captures.first().replace("pp", "p") + ". " + m.captures.last() }
   let folha = r.at("bookpagination", default: r.at("pagination", default: ""))
   (if folha in ("sheet", "folio") { "f. " } else { "p. " }) + p
 }
@@ -270,13 +286,21 @@
     if "(" not in meio { meio += " (" + tempo + ")" }
   }
   (
-    if "volumes" in r { _rotulado("", r.volumes).trim() + " v." },
+    if "volumes" in r { r.volumes.replace(rx(" ?v(?:\.|ols?\.?)?$"), "") + " v." },
     if r.complementos { _virgulas(if "pagetotal" in r { r.pagetotal + if r.tipo in ("thesis", "phdthesis", "mastersthesis") { " f." } else { " p." } }, _g(r, "dimensions")) },
     _suporte(meio),
   )
 }
 /// (Série princípios, 40) [F22]
-#let _serie(r) = if "series" in r { "(" + _virgulas(r.series, _g(r, "number")) + ")" }
+#let _serie(r) = {
+  if "series" in r { "(" + _virgulas(r.series, _g(r, "number")) + ")" } else if r.tipo in ("report", "techreport") {
+    // No relatório, o tipo e o número fazem as vezes da série: (Texto para Discussão, 2345)
+    let tipo = _g(r, "type")
+    if tipo != none and tipo.match(rx("^[a-z]+$")) != none { tipo = none } // "techreport", código do BibLaTeX
+    let v = _virgulas(tipo, if "number" in r { if tipo == none { "n. " + r.number } else { r.number } })
+    if v != none { "(" + v + ")" }
+  }
+}
 
 #let _notas(r) = (
   if r.complementos and "issn" in r { "ISSN " + r.issn },
@@ -460,8 +484,8 @@
   let m = s.match(rx("^(\d+)\s*(?:º|°|ª|o|a|st|nd|rd|th|\.)?\s+(.+)$"))
   if m != none { return (m.captures.last(), m.captures.first() + ".", "") }
   // Só algarismo romano bem formado: "ICML Workshop" começa por sigla
-  let m = s.match(rx("^(C{0,3}(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))\s+(\p{Lu}.*)$"))
-  if m != none { return (m.captures.last(), str(_romano(m.captures.first())) + ".", "") }
+  let m = s.match(rx("^([IVXLC]+)\s+(\p{Lu}.*)$"))
+  if m != none and m.captures.first().match(re-romano) != none { return (m.captures.last(), str(_romano(m.captures.first())) + ".", "") }
   (s, "", "")
 }
 
@@ -478,6 +502,8 @@
   if m == none { none } else { m.captures.first() }
 }
 #let _tem-evento(r) = "eventtitle" in r
+// O Google Acadêmico grava a editora dos anais em `organization`
+#let _editora-do-evento(r) = r.at("publisher", default: _g(r, "organization"))
 
 /// NOME DO EVENTO, 3., 2010, Belém (4.12)
 #let _evento(r) = {
@@ -506,7 +532,7 @@
       _virgulas(_imprenta(r, sn: false), _volume(r), _rotulado("n.", _g(r, "issue")), _data(r)), final,
     )
   }
-  _frases(cabeca, _titulo(r, entrada: cabeca == none), _edicao(r), _virgulas(_imprenta(r), _volume(r), _data(r)), final)
+  _frases(cabeca, _titulo(r, entrada: cabeca == none), _edicao(r), _virgulas(_imprenta(r, editora: _editora-do-evento(r)), _volume(r), _data(r)), final)
 }
 
 /// Trabalho publicado em evento (4.12) [F32].
@@ -518,7 +544,7 @@
   _frases(
     autor, _titulo(r, destaque: false, entrada: autor == none), _g(r, "titleaddon"),
     italico("In") + ": " + _frases(
-      cabeca, _titulo(r, base: "book", entrada: false), _virgulas(_imprenta(r), _data(r)),
+      cabeca, _titulo(r, base: "book", entrada: false), _virgulas(_imprenta(r, editora: _editora-do-evento(r)), _data(r)),
     ),
     _trecho(r), _descricao(r), _notas(r), _acesso(r),
   )
@@ -601,7 +627,7 @@
   )
 }
 
-/// Site, rede social, programa, IA, vídeo, som, imagem, carta, mapa, objeto (4.10, 4.13 a
+/// Site, rede social, programa [F36], IA [F37], vídeo, som [F38], imagem, carta, mapa, objeto (4.10, 4.13 a
 /// 4.21, 4.23) e qualquer tipo sem modelo próprio.
 #let _geral(r) = {
   let autor = _responsavel(r)
@@ -618,7 +644,7 @@
   )
 }
 
-/// Página da internet. Com o nome do site, é como matéria de revista: título sem negrito e
+/// Página da internet [F36]. Com o nome do site, é como matéria de revista: título sem negrito e
 /// site em negrito (Poder 360, UpToDate, 4.13); sem ele, o título é que leva o negrito.
 #let _site(r) = {
   if "booktitle" in r { return _parte(r) } // blog: "In: AUTOR. Título do blog" (4.14)
@@ -704,6 +730,8 @@
       else if nome in ("url", "doi", "eprint") { limpa-endereco(valor) }
       else if nome == "urldate" { data-curta(valor) }
       else { limpa(valor, tracos: nome not in ("eventdate", "pages")) }
+    // "12--13", como o BibTeX escreve intervalo
+    if nome in ("volume", "number", "issue", "tomo", "chapter") { limpo = limpo.replace(rx("(\d) ?– ?(\d)"), m => m.captures.join("-")) }
     if limpo not in ("", ()) { r.insert(nome, limpo) }
   }
   // Na lei e na decisão, o resumo do Zotero é a ementa
@@ -726,8 +754,9 @@
 // "BRASIL. Ministério da Saúde" -> "Brasil"; "São Paulo (Estado)" -> "São Paulo" [C05];
 // "Congresso Brasileiro de X, 3., 2010, Belém" -> "Congresso Brasileiro de X" [C06]
 #let _entidade-na-chamada(s) = {
+  let s = _guarda-abreviatura(s)
   let m = s.match(rx("^(.{3,}?)(?: \(.*|\. .*|, (?:\d+\.|\d{4}\b).*)$"))
-  let s = if m == none { s } else { m.captures.first() }
+  let s = (if m == none { s } else { m.captures.first() }).replace("\u{E026}", ".")
   // Escrito todo em maiúsculas: na chamada só a inicial, menos nas siglas
   let maiusculo = s == upper(s) and s != lower(s)
   if maiusculo and (" " in s or s in ("BRASIL", "BAHIA", "PARANÁ", "CEARÁ", "GOIÁS", "PARÁ", "PIAUÍ", "SERGIPE", "ALAGOAS", "AMAZONAS")) {
@@ -813,7 +842,11 @@
   let rs = chaves.map(k => _registro(entrada(ind, k), complementos: complementos))
   if not numerica { rs = rs.map(r => (_ordem(r), r)).sorted(key: x => x.first()).map(x => x.last()) }
 
-  let ano-de(r) = if r.data == none { "[" + italico("s. d.") + "]" } else { r.data.ano.trim() }
+  let ano-de(r) = if r.data != none { r.data.ano.trim() } else {
+    // Decisão sem data de publicação: vale o ano do julgamento, que é o que a referência mostra
+    let m = r.at("eventdate", default: "").match(rx("\d{4}"))
+    if m != none { m.text } else { "[" + italico("s. d.") + "]" }
+  }
   let nomes = rs.map(r => _na-chamada(r))
   // Mesmo sobrenome e ano, pessoas diferentes: inicial e, se coincidir, prenome [C08]
   let grupos = (:)
@@ -860,9 +893,12 @@
 
 // O que falta em uma entrada, com o nome do campo entre parênteses.
 #let _faltas(r) = {
-  if "referencia" in r { return () }
   let modelo = _modelos.at(r.tipo, default: none)
   let falta(campos, texto) = if campos.all(c => c not in r) { (texto,) } else { () }
+  // Texto pronto: o autor e o ano servem à chamada no texto
+  if "referencia" in r {
+    return falta(("author", "editor", "title"), "autor ou título, para a chamada no texto (author, title)") + if r.data == none { ("ano, para a chamada no texto (date)",) } else { () }
+  }
   let publicacao = falta(("location",), "local (location)") + falta(("publisher", "institution", "organization"), "editora (publisher)")
   let sem = ()
   if modelo == none { sem.push("tipo @" + r.tipo + " sem modelo próprio: saiu no formato geral") }

@@ -107,11 +107,11 @@
   "texttrademark": "™", "euro": "€", "pounds": "£", "quad": " ", "newline": " ", "par": " ",
 )
 
-/// Tira os códigos do LaTeX: acentos, chaves, `\textit{}`, `\&`, `--`.
+/// Tira os códigos do LaTeX: acentos, chaves, `\&`, `--`. `\emph{}` no título vira itálico [F41].
 /// `tracos: false` mantém "--" como está (datas do tipo [19--]).
 #let limpa(s, tracos: true) = {
   let s = s.replace(rx("\s+"), " ").trim()
-  if s.match(rx("[\\\\{}~$`<]|--|''")) == none { return s }
+  if s.match(rx("[\\\\{}~$`<&]|--|''")) == none { return s }
   let comandos(s) = s.replace(rx("\\\\([A-Za-z]+)(?:\{\}| )?"), m => _comandos.at(m.captures.first(), default: ""))
   s = s.replace("\\\\", " ")
   let guardados = ("$": "\u{E021}", "{": "\u{E022}", "}": "\u{E023}")
@@ -140,6 +140,10 @@
   if tracos { s = s.replace("---", "—").replace("--", "–") }
   s = s.replace("``", "“").replace("''", "”")
   for (limpo, guardado) in guardados { s = s.replace(guardado, limpo) }
+  // Códigos das páginas da internet, que alguns sites deixam no .bib: "Food &amp; Nutrition"
+  for (codigo, sinal) in ("&nbsp;": " ", "&quot;": "\"", "&#39;": "’", "&apos;": "’", "&lt;": "<", "&gt;": ">", "&amp;": "&") {
+    s = s.replace(codigo, sinal)
+  }
   s.replace("\u{E024}", "\\").replace(rx(" +"), " ").trim()
 }
 
@@ -148,7 +152,7 @@
   let m = s.match(rx("\\\\url\{([^}]*)\}"))
   let s = if m != none { m.captures.first() } else { s }
   s = s.replace(rx("\\\\textasciitilde(?:\{\}| )?|\\\\~(?:\{\})?"), "~")
-  s.replace(rx("\\\\([&%$#_~])"), m => m.captures.first()).replace(rx("[{}\s]"), "")
+  s.replace(rx("\\\\([&%$#_~])"), m => m.captures.first()).replace(rx("[{}\s]"), "").replace("&amp;", "&")
 }
 
 // ---------------------------------------------------------------------------
@@ -226,6 +230,8 @@
   let macros = (:)
   let repetidas = ()
   for arquivo in arquivos {
+    // Marca invisível que alguns editores põem no começo, e entrada na mesma linha da anterior
+    let arquivo = arquivo.trim(rx("[\u{FEFF}\u{A0}\s]+"), at: start).replace(rx("\}[ \t]*(@[A-Za-z]+[ \t]*\{)"), m => "}\n" + m.captures.first())
     let neste = ()
     let inicios = arquivo.matches(_re-entrada)
     for (i, m) in inicios.enumerate() {
@@ -235,7 +241,11 @@
       if tipo == "string" { macros += _campos(corpo).campos; continue }
       // A chave acaba na vírgula ou, se ela faltar, antes do primeiro campo: "@book{silva2020 title = ..."
       let chave = corpo.match(rx("^\s*([^,\s{}]+)\s*(?:[,}]|\s[A-Za-z-]+\s*=)"))
-      if chave == none { continue }
+      if corpo.trim().starts-with("}") { continue } // vazia
+      assert(
+        chave != none,
+        message: "não entendi a chave de @" + tipo + "{" + corpo.trim().split("\n").first() + " no .bib: ela não leva espaço e acaba em vírgula, como em @" + tipo + "{silva2020,",
+      )
       let chave = chave.captures.first()
       if chave in neste { repetidas.push(chave); continue }
       neste.push(chave)
@@ -286,14 +296,36 @@
     + "publication info|physical description|dimensions)\s*:"
 )
 
+// "duração: 3 min" -> ("duracao", "3 min")
+#let _nome-e-valor(linha) = {
+  let m = linha.match(rx("^\s*([\p{L}][\p{L} .]*?)\s*[:=]\s*(.+?)\s*$"))
+  if m == none { ("", "") } else { (remove-accents(lower(m.captures.first())), m.captures.last()) }
+}
+
+// Linhas da nota. Texto quebrado no meio da frase volta a ser uma linha só: a anterior acaba em
+// vírgula, ou a seguinte começa por minúscula ou número e não é um dado ("duração: 3 min").
+#let _linhas-da-nota(nota) = {
+  let linhas = ()
+  for trecho in nota.split(rx("\\\\\\\\|\\\\par\\b")) {
+    let primeira = true
+    for l in trecho.split("\n").map(l => l.trim()).filter(l => l != "") {
+      let nome = _nome-e-valor(l).first()
+      let e-dado = nome in _linhas-extra or nome in _funcoes-extra or nome.match(rx("^(tex|bibtex|biblatex)\.")) != none or l.match(rx(_catalogo)) != none
+      let emenda = not primeira and not e-dado and linhas.last().match(rx(_catalogo)) == none and (linhas.last().ends-with(",") or l.match(rx("^[\p{Ll}\d(]")) != none)
+      if emenda { linhas.at(-1) += " " + l } else { linhas.push(l) }
+      primeira = false
+    }
+  }
+  linhas
+}
+
 #let _le-extra(campos) = {
   let nota = campos.at("note", default: none)
   if nota == none or ":" not in nota { return campos }
   let campos = campos
   let resto = ()
-  for linha in nota.split(rx("\n|\\\\\\\\|\\\\par\\b")) {
-    let m = linha.match(rx("^\s*([\p{L}][\p{L} .]*?)\s*[:=]\s*(.+?)\s*$"))
-    let (nome, valor) = if m == none { ("", "") } else { (remove-accents(lower(m.captures.first())), m.captures.last()) }
+  for linha in _linhas-da-nota(nota) {
+    let (nome, valor) = _nome-e-valor(linha)
     if nome.match(rx("^(tex|bibtex|biblatex)\.")) != none {
       campos.insert(nome.split(".").slice(1).join("."), valor)
     } else if nome in _linhas-extra {
@@ -303,7 +335,7 @@
       campos.insert("titleaddon", (if antes in (none, "") { "" } else { antes + ". " }) + _funcoes-extra.at(nome) + valor)
     } else if linha.trim() != "" and linha.match(rx(_catalogo)) == none { resto.push(linha.trim()) }
   }
-  if resto.len() == 0 { let _ = campos.remove("note") } else { campos.note = resto.join(". ") }
+  if resto.len() == 0 { let _ = campos.remove("note") } else { campos.note = resto.map(l => l.trim(".", at: end)).join(". ") }
   campos
 }
 
@@ -328,6 +360,11 @@
     if tipo == none or e.tipo != "complemento" { tipo = e.tipo }
     let lida = _campos(e.corpo, macros: ind.macros)
     aberta = aberta or lida.aberta
+    // ACM e SBC: `address` é a cidade da editora, e `location`, a do evento
+    if e.tipo in ("inproceedings", "conference", "proceedings") and "address" in lida.campos and "location" in lida.campos {
+      if "venue" not in lida.campos { lida.campos.venue = lida.campos.location }
+      lida.campos.location = lida.campos.remove("address")
+    }
     for (nome, valor) in _le-extra(lida.campos) {
       if valor.trim() == "" { continue }
       let certo = _apelidos.at(nome, default: nome)
@@ -372,6 +409,9 @@
   "universidade", "university", "institute", "world", "national",
 )
 
+// Algarismo romano bem formado, até 399: XVI sim, CIVIL e ICML não
+#let re-romano = rx("^C{0,3}(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})$")
+
 #let _pessoa(sobrenome, nome) = {
   // "Neto, José da Silva", como o Zotero costuma separar -> SILVA NETO, José da (NBR 6023, 8.1.1.3)
   let antes = nome.split(" ").filter(p => p != "")
@@ -381,15 +421,20 @@
   ) { return _pessoa(antes.last() + " " + sobrenome, antes.slice(0, -1).join(" ")) }
   // Prefixo em minúsculas vai para o fim (SILVA, Roberto da); com maiúscula, fica no
   // sobrenome (DEL FABBRO, LA TORRE) [C31, F06]
+  // "DA SILVA", todo em maiúsculas, tem o mesmo prefixo que "da Silva"
+  let gritado = sobrenome.clusters().len() > 3 and sobrenome == upper(sobrenome) and sobrenome != lower(sobrenome)
   let palavras = sobrenome.split(" ").filter(p => p != "")
+    .map(p => if gritado and lower(p) in ("da", "de", "do", "das", "dos", "e") { lower(p) } else { p })
   let prefixo = ()
   while palavras.len() > 1 and palavras.first() == lower(palavras.first()) {
     prefixo.push(palavras.remove(0))
   }
-  // Sobrenome escrito todo em maiúsculas (SILVA): na chamada, só a inicial
+  // Sobrenome escrito todo em maiúsculas (SILVA, SOUZA-LIMA): na chamada, só as iniciais. O
+  // número de papa e rei fica: Bento XVI
   let sobrenome = palavras.map(p => {
-    if p.clusters().len() > 2 and p == upper(p) and p != lower(p) {
-      p.first() + lower(p.slice(p.first().len()))
+    let numero = palavras.len() > 1 and p.match(re-romano) != none
+    if p.clusters().len() > 2 and p == upper(p) and p != lower(p) and not numero {
+      p.replace(rx("\p{L}+"), m => m.text.first() + lower(m.text.slice(m.text.first().len())))
     } else { p }
   }).join(" ", default: "")
   (tipo: "pessoa", sobrenome: sobrenome, nome: (nome, ..prefixo).filter(p => p not in (none, "")).join(" ", default: ""))
@@ -508,8 +553,10 @@
   (antes: antes, ano: ano)
 }
 
-// Uma data escrita de qualquer jeito -> (antes, ano). `antes` é o dia, o mês ou o período.
+// Uma data escrita de qualquer jeito [F18, C12] -> (antes, ano). `antes` é o dia, o mês ou o período.
 #let _le-data(s, lingua) = {
+  // 2020-3-5 -> 2020-03-05
+  let s = if s.match(rx("^\d{4}-[\d/-]+$")) == none { s } else { s.replace(rx("-(\d)\b"), m => "-0" + m.captures.first()) }
   let bate(re) = s.match(rx(re))
   let m = bate("^(\d{4}(?:-\d\d){0,2})(?:T.*)?$")
   if m != none { return _iso(m.captures.first(), lingua) }
@@ -534,8 +581,8 @@
     let antes = if ia.antes == ib.antes { ia.antes } else if da.len() == 2 and da.last() == db.last() { da.first() + "-" + ib.antes } else { ia.antes + "/" + ib.antes }
     return (antes: antes, ano: ia.ano)
   }
-  // 15/03/2020 e 03/2020, à brasileira
-  let m = bate("^(\d{1,2})/(?:(\d{1,2})/)?(\d{4})$")
+  // 15/03/2020, 15-03-2020, 15.03.2020 e 03/2020, à brasileira
+  let m = bate("^(\d{1,2})[/.-](?:(\d{1,2})[/.-])?(\d{4})$")
   if m != none {
     let (a, b, ano) = m.captures
     let (dia, mes) = if b == none { (none, int(a)) } else { (int(a), int(b)) }

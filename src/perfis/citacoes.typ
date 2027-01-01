@@ -139,6 +139,7 @@
 
 // Onde está o trecho: volume, tomo e seção antes da página [C18]; tradução e grifo no fim [C20]
 #let _onde(volume: none, tomo: none, secao: none, pagina: none, localizacao: none, traducao: none, grifo: none) = {
+  let pagina = if type(pagina) == str { pagina.replace(rx("^pp?\. ?"), "") } else { pagina } // "p. 45" já traz o "p."
   let partes = (
     if volume != none [v. #volume], if tomo != none [t. #tomo], if secao != none [seç. #secao],
     if pagina != none [p. #pagina], if localizacao != none [#localizacao],

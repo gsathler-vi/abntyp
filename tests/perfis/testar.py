@@ -562,6 +562,40 @@ def confere_um_item_so(pdf):
     return True
 
 
+def contem(*trechos):
+    def confere(pdf):
+        t = re.sub(r"\s+", " ", " ".join(p.extract_text() for p in pdf.pages))
+        for x in trechos:
+            assert x in t, f"falta {x!r} em {t[:1500]}"
+        return True
+    return confere
+
+
+def confere_lado_a_lado(pdf):
+    """Com `stack` e dentro de outra ilustração, as duas cabem na página, na mesma altura."""
+    for a, b in (("s1", "s2"), ("n1", "n2")):
+        ps = {w["text"]: w for w in pdf.pages[0].extract_words() if w["text"] in (a, b)}
+        assert perto(ps[a]["top"], ps[b]["top"], 1) and ps[a]["x1"] < ps[b]["x0"] < pdf.pages[0].width, ps
+    return True
+
+
+def confere_nota_em_titulo(pdf):
+    """Nota em título: uma vez só, sem gastar número no sumário, na lista e na repetição do título."""
+    t = " ".join(p.extract_text() for p in pdf.pages)
+    assert [t.count(x) for x in ("NotaA", "NotaB", "NotaC", "NotaD")] == [1, 1, 1, 1], t[:800]
+    assert re.search(r"1\s*NotaA.*2\s*NotaB.*3\s*NotaC.*4\s*NotaD", t, re.S), t[-800:]
+    return True
+
+
+def confere_colunas_longas(pdf):
+    """G45 no artigo em colunas: uma sequência só, com o título em cada coluna."""
+    t = [p.extract_text() for p in pdf.pages]
+    juntos = " ".join(t)
+    assert juntos.count("(continua)") == juntos.count("(conclusão)") == 1 and "(continuação)" in t[0], t[0][:300]
+    assert t[0].count("Tabela 1 — Tab") == 2, "a segunda coluna ficou sem o título"
+    return True
+
+
 INDICE = """#show: normas-abnt
 #show: puc
 #sumario()
@@ -644,7 +678,7 @@ x
 = Um
 #container(titulo: "Tit", fonte: "eu")[#rect()]
 #container(titulo: "Tat", tipo: "tabela", fonte: "eu")[#tabela(columns: 5cm, [Cab], ..range(70).map(i => [l#i]))]
-""", lambda pdf: all(perto(l["tam"], 12, 0.1) for p in pdf.pages for l in linhas(p) if re.match(r"(Figura|Tabela) 1 —", l["t"])))
+""", lambda pdf: {round(l["tam"]) for p in pdf.pages for l in linhas(p) if re.match(r"(Figura|Tabela) 1 —", l["t"])} == {12})
        for d, m in (("relatorio", 'relatorio.with(titulo: "R")'), ("artigo", 'artigo.with(titulo: "A", autores: ((name: "B"),))'))},
     "artigo_cabecalho": (ARTIGO % "" + "= Um\nTexto#footnote[Nota.] da #sigla(\"ABNT\").", confere_cabecalho_artigo),
     "artigo_em_espanhol": (ARTIGO % ', outro-idioma: "es"' + "= Um\nx",
@@ -717,6 +751,56 @@ x
 #errata(itens: ((folha: 16, linha: 10, errado: "a", correto: "b")))
 #folha-aprovacao(titulo: "T", banca: ("Prof. Fulano"))
 """, confere_um_item_so),
+    "numeracao_propria": ("""#show: normas-abnt
+#show: puc
+= Um
+#set enum(numbering: "1.")
++ primeiro item
+""", contem("1. primeiro item")),
+    "plurais": ("""#show: normas-abnt
+#show: puc
+#lista-ilustracoes()
+= Um
+#container(titulo: "P", tipo: "painel", fonte: "y")[#rect()]
+#container(titulo: "I", tipo: "ilustração", fonte: "y")[#rect()]
+""", contem("LISTA DE PAINÉIS", "LISTA DE ILUSTRAÇÕES")),
+    "capa_no_relatorio": ("""#show: relatorio.with(titulo: "Rel", subtitulo: "", instituicao: "Inst", local: "BH", ano: 2020, autores: ("Ana", (nome: "Bia")))
+#show: puc.with(documento: "relatorio")
+#capa()
+#folha-rosto(orientador: ("Um", "Dois"), coorientador: "Só")
+= Um
+""", contem("INST Ana Bia REL BH 2020", "Orientadores: Um e Dois", "Coorientador: Só")),
+    "lado_a_lado": ("""#show: normas-abnt
+#show: puc
+= Um
+#let c(t) = container(titulo: t, fonte: "x")[#rect(width: 3cm)]
+#stack(dir: ltr, spacing: 1cm, c("s1"), c("s2"))
+#container(titulo: "fora", fonte: "x")[#grid(columns: 2, c("n1"), c("n2"))]
+""", confere_lado_a_lado),
+    "sigla_em_nota_e_fonte": ("""#show: normas-abnt
+#show: puc.with(siglas: ("SUS": "Sistema Único", "IBGE": "Instituto B"))
+= Um
+Nota#footnote[O #sigla("SUS").].
+#container(titulo: "F", fonte: [#sigla("IBGE")])[#rect()]
+#pagebreak()
+Texto #sigla("SUS") e #sigla("IBGE").
+#container(titulo: "G", fonte: [#sigla("IBGE"), 2])[#rect()]
+""", contem("O Sistema Único (SUS).", "Fonte: Instituto B (IBGE)", "Texto Sistema Único (SUS) e Instituto B (IBGE).", "Fonte: IBGE, 2")),
+    "nota_em_titulo": ("""#show: normas-abnt.with(quebra-capitulo: false)
+#show: puc
+#lista-tabelas()
+#sumario()
+= Um
+Texto#footnote[NotaA].
+== Com nota#footnote[NotaB]
+#container(titulo: [Tab#footnote[NotaC]], tipo: "tabela", fonte: "f")[#tabela(columns: 1, [Cab], ..range(90).map(i => [l#i]))]
+Fim#footnote[NotaD].
+""", confere_nota_em_titulo),
+    "colunas_longas": ("""#show: artigo.with(titulo: "T", colunas: 2)
+#show: puc.with(documento: "artigo")
+= Um
+#container(titulo: "Tab", tipo: "tabela", fonte: "f")[#tabela(columns: 1, [Cab], ..range(150).map(i => [l#i]))]
+""", confere_colunas_longas),
     # O termo longo vem antes ("Grande") ou depois ("Zulu") de outro, em uma e em duas colunas
     **{f"indice_{t}_{c}col": (INDICE % (t, c), lambda pdf, c=c: confere_indice(pdf, c)) for t in ("Grande", "Zulu") for c in (1, 2)},
     "titulo_no_pe": ("""#show: normas-abnt

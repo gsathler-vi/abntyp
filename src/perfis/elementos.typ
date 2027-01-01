@@ -37,7 +37,7 @@
 // Título e subtítulo na mesma linha, em negrito; só o título em MAIÚSCULAS [T04].
 #let _titulo(titulo, subtitulo) = {
   set par(justify: false)
-  if titulo != none { strong[#upper(titulo)#if subtitulo != none [: #subtitulo]] }
+  if titulo != none { strong[#upper(titulo)#if subtitulo not in (none, "") [: #subtitulo]] }
 }
 
 // Cidade e ano no fim da folha, com as iniciais maiúsculas [T05].
@@ -106,6 +106,11 @@
   pagebreak()
 }
 
+// "Orientador: Ana" ou, com uma lista, "Orientadores: Ana e Bia"
+#let _com-rotulo(rotulo, nomes, plural) = if type(nomes) != array or nomes.len() == 1 { [#rotulo: #_relatorio._lista(nomes).first()] } else {
+  [#if rotulo in ("Orientador", "Coorientador", "Coordenador") { plural } else { rotulo }: #nomes.join(", ", last: " e ")]
+}
+
 /// Folha de rosto, com os destaques da PUC [T03, T04, T05]. Mesmos parâmetros do abntyp.
 #let folha-rosto(
   autor: none, titulo: none, subtitulo: none, natureza: none, objetivo: none,
@@ -136,16 +141,16 @@
       if orientador != none {
         linebreak()
         linebreak()
-        [#_dado(rotulo-orientador, "rotulo-orientador", fallback: "Orientador"): #orientador]
+        _com-rotulo(_dado(rotulo-orientador, "rotulo-orientador", fallback: "Orientador"), orientador, "Orientadores")
       },
       if coorientador != none {
         linebreak()
-        [#_dado(rotulo-coorientador, "rotulo-coorientador", fallback: "Coorientador"): #coorientador]
+        _com-rotulo(_dado(rotulo-coorientador, "rotulo-coorientador", fallback: "Coorientador"), coorientador, "Coorientadores")
       },
       if coordenador != none {
         linebreak()
         if orientador == none and coorientador == none { linebreak() }
-        [Coordenador: #coordenador]
+        _com-rotulo("Coordenador", coordenador, "Coordenadores")
       },
     )
     v(1fr)
@@ -219,6 +224,8 @@
 #let _plural(nome) = {
   if nome.ends-with("m") { nome.slice(0, -1) + "ns" }
   else if nome.ends-with("al") { nome.slice(0, -1) + "is" }
+  else if nome.ends-with("el") { nome.slice(0, -2) + "éis" }
+  else if nome.ends-with("ão") { nome.slice(0, -3) + "ões" }
   else if nome.ends-with("r") or nome.ends-with("z") { nome + "es" }
   else if nome.ends-with("s") { nome }
   else { nome + "s" }

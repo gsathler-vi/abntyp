@@ -50,6 +50,17 @@
   body
 }
 
+// Nota de rodapé em título: no sumário, nas listas e no título repetido da tabela longa ela não
+// pode sair de novo, porque gastaria um número. `troca` diz o que fica no lugar de cada nota.
+#let _troca-notas(c, troca) = {
+  if type(c) != content { return c }
+  if c.func() == footnote { troca(c) } else if c.has("children") and repr(c.func()) == "sequence" {
+    c.children.map(x => _troca-notas(x, troca)).join()
+  } else { c }
+}
+#let _titulo-repetido = state("puc-titulo-repetido", false)
+#let _repete(c) = { _titulo-repetido.update(true); c; _titulo-repetido.update(false) }
+
 // Entradas do sumário: destaque igual ao das seções [G28], espaço simples com uma linha
 // em branco antes de cada primária [G29], pontilhado e página sem destaque [G30].
 // Coluna única de títulos, inclusive os sem número, como no abntyp [G31].
@@ -72,9 +83,10 @@
     // Parte ("Parte 1: Título"): como no abntyp, sem coluna de número
     let parte = el.func() == figure
     let nivel = if parte { 1 } else { it.level }
-    let titulo = if parte { [#it.prefix(): #upper(it.body())] }
-      else if nivel == 1 { upper(it.body()) }
-      else { it.body() }
+    let corpo = _troca-notas(it.body(), n => none)
+    let titulo = if parte { [#it.prefix(): #upper(corpo)] }
+      else if nivel == 1 { upper(corpo) }
+      else { corpo }
     block(
       above: entrelinha + if nivel == 1 { fator * 1.15em } else { 0pt },
       below: entrelinha,
@@ -114,11 +126,14 @@
 // Medidas do modelo da PUC: cada nível anda 0,63 cm; a letra da alínea começa a 0,63 cm
 // da margem e o texto a 1,27 cm [G22]; a subalínea começa a 1,27 cm e o texto a 1,9 cm [G24].
 #let _passo-alinea = 0.635cm
+// Espaço entre o marcador e o texto. Fica fora do marcador, para valer também com outra numeração,
+// como em `#set enum(numbering: "1.")`
+#let _folga-alinea = 0.3em
 
 // O recuo vai dentro do próprio marcador, porque o `indent` do Typst vale igual para
 // todos os níveis. Marcador mais largo que o passo (ex.: "mm)") empurra o texto.
 #let _marcador(corpo, recuo: 0cm) = context {
-  let largura = calc.max(_passo-alinea, measure(corpo).width + 0.3em.to-absolute())
+  let largura = calc.max(_passo-alinea - _folga-alinea.to-absolute(), measure(corpo).width)
   h(recuo) + box(width: largura, align(left, corpo))
 }
 
@@ -128,7 +143,7 @@
 #let _regras-alineas(body, enumeracao: "abnt") = {
   set enum(
     indent: 0pt,
-    body-indent: 0pt,
+    body-indent: _folga-alinea,
     full: true,
     number-align: start + top,
     numbering: (..n) => context _marcador(
@@ -137,7 +152,7 @@
     ),
   )
   // Itens com `-` dentro de uma alínea são subalíneas: travessão [G23] e mesmo recuo
-  show enum: set list(marker: _marcador[---], indent: 0pt, body-indent: 0pt)
+  show enum: set list(marker: _marcador[---], indent: 0pt, body-indent: _folga-alinea)
   body
 }
 
@@ -149,7 +164,7 @@
   set list(
     marker: (_marcador(recuo: 2 * _passo-alinea)[---], _marcador[---]),
     indent: 0pt,
-    body-indent: 0pt,
+    body-indent: _folga-alinea,
   )
   body
 }
@@ -190,13 +205,21 @@
 
 // Tabela maior que a página [G45].
 #let _tabela-dividida(it, titulo: none, lado: center) = context {
-  // Primeira e última páginas: de onde este trecho começa até a marca que o encerra.
+  // Onde estamos: a página e, no artigo em colunas, a coluna dela
+  let n = _colunas.get()
+  let (coluna, _) = _area-de-texto()
+  let onde(l) = if n == 1 { l.page() } else {
+    let p = l.position()
+    p.page * n + calc.clamp(calc.floor((p.x - 3cm + coluna * 0.04) / (coluna * 1.04)), 0, n - 1)
+  }
+
+  // Primeira e última páginas (ou colunas): de onde este trecho começa até a marca que o encerra.
   // (Sem contador por tabela: ele custaria mais uma passagem de layout.)
   let inicio = here()
   let paginas() = {
     let fim = query(selector(<puc-fim-tabela>).after(inicio))
-    let primeira = inicio.page()
-    (primeira, if fim.len() > 0 { fim.first().location().page() } else { primeira })
+    let primeira = onde(inicio)
+    (primeira, if fim.len() > 0 { onde(fim.first().location()) } else { primeira })
   }
 
   // O Typst reserva para o cabeçalho a altura que ele tem na primeira página. Por isso a faixa do
@@ -210,12 +233,12 @@
     align: lado,
     grid.header(block(width: 100%, height: faixa, context {
       let (primeira, _) = paginas()
-      if titulo != none and here().page() > primeira { titulo }
+      if titulo != none and onde(here()) > primeira { _repete(titulo) }
     })),
     grid(
       grid.header(align(right, context {
         let (primeira, ultima) = paginas()
-        let aqui = here().page()
+        let aqui = onde(here())
         if primeira != ultima {
           let palavra = if aqui == primeira { "(continua)" }
             else if aqui == ultima { "(conclusão)" }
@@ -237,6 +260,11 @@
   )
 }
 
+// Há uma ilustração neste conteúdo?
+#let _tem-figura(c) = type(c) == content and (
+  c.func() == figure or c.at("children", default: ()).any(_tem-figura) or _tem-figura(c.at("child", default: none))
+)
+
 #let _lado-ilustracao = state("puc-lado-ilustracao", center)
 
 // Título centralizado [G33] ou, no artigo, à esquerda [G34]. No artigo a ilustração também
@@ -245,9 +273,26 @@
   _lado-ilustracao.update(lado)
   // Uma linha em branco antes e depois [G50]. O espaço vai num bloco em volta, e não em
   // `set block`, que mudaria também os blocos de dentro da ilustração.
+  // Lado a lado com `stack`: cada ilustração pede a largura toda, e a segunda cairia fora da página.
+  // Em colunas iguais, as duas cabem.
+  show stack.where(dir: ltr): it => {
+    if not it.children.any(_tem-figura) { return it }
+    let partes = it.children.filter(c => type(c) == content)
+    grid(columns: (1fr,) * partes.len(), column-gutter: if it.spacing == none { 0.5cm } else { it.spacing }, ..partes)
+  }
   show figure: it => {
     if it.kind == "parte" { return it }
     set align(lado)
+    // Ilustração dentro de outra: sai direto, com o seu título e a sua fonte. Aplicar de novo as
+    // regras da de fora não teria fim ("maximum show rule depth exceeded")
+    show figure: dentro => if dentro.location() == it.location() { dentro } else {
+      block(width: 100%, {
+        // O título vai como texto: a regra dos títulos mediria outra vez a ilustração de fora
+        let t = dentro.caption
+        if t != none { block(below: 0.65em, text(size: 12pt, context [#dentro.supplement #dentro.counter.display(dentro.numbering)~— #t.body])) }
+        dentro.body
+      })
+    }
     context {
       let vao = _linha-em-branco()
       if it.placement == none { block(width: 100%, above: vao, below: vao, it) } else {
@@ -313,8 +358,9 @@
 /// - a fonte e as notas começam na margem esquerda da ilustração, também na tabela [G38].
 #let container(
   body, tipo: auto, suplemento: auto, fonte: auto, origem: none, explicacao: none,
-  nota: none, largura-titulo: auto, ..args,
+  nota: none, largura-titulo: auto, titulo: none, ..args,
 ) = {
+  let titulo = _troca-notas(titulo, n => if n.has("label") { n } else { context if not _titulo-repetido.get() { n } })
   let escrito = tipo
   let tipo = if tipo != auto { _tipo-certo(tipo) } else if _tem-tabela(body) { "tabela" } else { "imagem" }
   let suplemento = if suplemento == auto and type(tipo) == str and tipo not in ("imagem", "tabela", "quadro") {
@@ -322,7 +368,7 @@
   } else { suplemento }
   let origem = if fonte not in (auto, none) { fonte } else { origem }
   // Sem fonte: o abntyp para e explica
-  if fonte == auto and origem == none { return _figures.container(body, tipo: tipo, ..args) }
+  if fonte == auto and origem == none { return _figures.container(body, tipo: tipo, titulo: titulo, ..args) }
 
   let rodape = layout(area => {
     let ilustracao = calc.min(area.width, measure(width: area.width, { show <puc-tabela>: _tabela-inteira; body }).width)
@@ -334,7 +380,7 @@
     let linha(acima, corpo) = block(
       width: 100%, inset: (left: recuo, right: area.width - recuo - largura), above: acima, below: 0pt, align(left, corpo),
     )
-    if origem != none { linha(0pt, [Fonte: #origem]) }
+    if origem != none { linha(0pt, [#block[Fonte: #origem]<puc-fonte>]) }
     if explicacao != none { linha(0.4em, explicacao) }
     if nota != none { linha(0.4em, [Nota: #nota]) }
   })
@@ -344,7 +390,7 @@
   }
   _figures.container(
     { corpo; if (origem, explicacao, nota).any(x => x != none) { block(above: 0.6em, below: 0pt, width: 100%, rodape) } },
-    tipo: tipo, suplemento: suplemento, fonte: none, ..args,
+    tipo: tipo, suplemento: suplemento, fonte: none, titulo: titulo, ..args,
   )
 }
 
@@ -428,7 +474,9 @@
 
 /// Sigla. Na primeira vez sai o nome completo com a sigla entre parênteses; depois, só a
 /// sigla. A contagem recomeça na Introdução: a sigla usada no resumo é explicada de novo
-/// no texto. Em títulos de seção, títulos de ilustração, sumário e listas sai só a sigla.
+/// no texto. Em títulos de seção, títulos de ilustração, sumário e listas sai só a sigla. Na nota
+/// de rodapé e na fonte da ilustração ela é explicada se ainda não tiver sido, mas isso não dispensa
+/// a explicação no texto.
 /// Os nomes são dados uma vez, em `puc(siglas: ("ABNT": "Associação Brasileira de ..."))`.
 /// - plural: `#sigla("ONG", plural: true)` escreve "ONGs"; para o nome no plural, defina
 ///   a sigla com os dois: `"ONG": ("organização não governamental", "organizações não governamentais")`
@@ -436,7 +484,7 @@
 
 #let _regras-siglas(body, siglas: (:)) = {
   if siglas != (:) { _siglas-definidas.update(siglas) }
-  show <puc-sigla>: it => context {
+  let escreve(it, a-parte: false) = context {
     let definidas = _siglas-definidas.final() // vale também para o resumo do artigo, que vem antes
     let plural = it.text not in definidas and it.text.ends-with("s")
     let chave = if plural { it.text.slice(0, -1) } else { it.text }
@@ -445,17 +493,22 @@
       message: "sigla(\"" + chave + "\"): falta o nome completo; informe em puc(siglas: (\"" + chave + "\": \"...\"))",
     )
     let no-texto = query(selector(heading.where(level: 1)).before(here())).any(h => h.numbering != none)
-    let marca = (chave, no-texto)
-    let nova = marca not in _siglas-usadas.get()
+    let marca = (chave, no-texto, a-parte)
+    let usadas = _siglas-usadas.get()
+    let nova = marca not in usadas and (not a-parte or (chave, no-texto, false) not in usadas)
     // Atualiza sempre, para o documento estabilizar em menos passagens
     _siglas-usadas.update(u => if marca in u { u } else { u + (marca,) })
     if nova { [#_extenso(definidas.at(chave), plural) (#it.text)] } else { it.text }
   }
+  show <puc-sigla>: escreve
+  let a-parte(it) = { show <puc-sigla>: escreve.with(a-parte: true); it }
+  show footnote.entry: a-parte
+  show <puc-fonte>: a-parte
   // Fora do texto corrido, só a sigla, sem contar como a primeira vez
   let curta(it) = { show <puc-sigla>: s => s.text; it }
   show heading: curta
   show figure.caption: curta
-  show outline: curta
+  show outline: it => _repete(curta(it))
   body
 }
 

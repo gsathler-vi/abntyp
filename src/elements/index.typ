@@ -381,7 +381,7 @@
       ls
     }
 
-    // Onde o indice comeca: na primeira pagina, o titulo e a nota (ou o texto anterior) ja
+    // [T42, mudanca deste fork] Onde o indice comeca: na primeira pagina, o titulo e a nota (ou o texto anterior) ja
     // ocupam parte da altura
     let y-inicio = here().position().y
 
@@ -410,7 +410,7 @@
       let passo = (measure(width: larg, [x \ x \ x]).height - m1) / 2
       let cabem-em = h => calc.max(1, calc.floor((h - m1) / passo) + 1)
       let cabem = cabem-em(altura)
-      // Primeira pagina: sobra o que vai do inicio do indice ate a margem inferior (menos uma
+      // [T42, mudanca deste fork] Primeira pagina: sobra o que vai do inicio do indice ate a margem inferior (menos uma
       // linha, pelo espaco antes das colunas)
       let cabem-1 = calc.min(cabem, cabem-em(topo-util + altura - y-inicio - passo))
       // Colunas que ainda podem estar na primeira pagina quando um termo longo comeca

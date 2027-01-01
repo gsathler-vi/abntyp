@@ -7,6 +7,7 @@
 #import "../core/page.typ": abre-anverso, abnt-definir-pagina-inicial, abnt-frente-verso, marcar-folha-rosto, marcar-ficha, abnt-fator-titulo
 #import "../core/spacing.typ": abnt-leading
 #import "../core/identifiers.typ": format-issn
+#import "../core/metadata.typ": abnt-metadata
 #import "../templates/technical-report.typ" as _rel
 #import "comum.typ": _enumeracao, _regras-citacoes, _regras-siglas
 #import "elementos.typ": _titulo, _cidade-e-ano, _texto-continuo
@@ -30,6 +31,14 @@
   // aqui, a citação na nota sairia sem forma, e a sigla, sem o nome completo
   show: _regras-citacoes
   show: _regras-siglas
+  // Os mesmos dados para `capa()` e `folha-rosto()`, que os leem de `dados()` e sairiam em branco
+  let d = args.named()
+  abnt-metadata.update(m => m + (
+    titulo: d.at("titulo", default: none), subtitulo: d.at("subtitulo", default: none),
+    instituicao: d.at("instituicao", default: none), local: d.at("local", default: none),
+    ano: d.at("ano", default: m.at("ano", default: datetime.today().year())), volume: d.at("volume", default: none),
+    autor: _rel._lista(d.at("autores", default: none)).map(_rel._autor-nome),
+  ).pairs().filter(((_, v)) => v not in (none, "", ())).to-dict())
   _bibliografia.update((arquivo: arquivo-bibliografia, titulo: titulo-bibliografia))
   _texto-continuo.update(true)
   show heading.where(level: 1): set heading(supplement: "Seção")

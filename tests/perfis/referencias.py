@@ -65,7 +65,9 @@ def confere_arquivo(bib, esperado):
     saiu = {k: r for k, r, _ in saida}
     linhas = open(os.path.join(AQUI, esperado), encoding="utf-8").read().splitlines()
     certo = dict(re.split(r"\s+\|\s+", l, maxsplit=1) for l in linhas if l.strip())
-    assert saiu.keys() == certo.keys(), f"chaves diferentes: {saiu.keys() ^ certo.keys()}"
+    faz = [f"\n     confira com o guia e acrescente esta linha:\n       {k} | {r}" for k, r in saiu.items() if k not in certo]
+    faz += [f"\n     apague a linha de {k}, que não está mais no .bib" for k in certo if k not in saiu]
+    assert not faz, f"atualize tests/perfis/{esperado}:" + "".join(faz)
     iguais(saiu, certo)
     faltas = {k: f for k, _, f in saida if f}
     assert not faltas, faltas
@@ -142,6 +144,40 @@ def edicao_evento_e_grau(tmp):
     }, "institution={PUC}, location={BH}, date={2020}", "thesis")
     titulos = {r"TGF-$\beta$ at $\geq$ 5": "TGF-β at ≥ 5", r"\textalpha{}-x": "α-x"}
     iguais(dict(zip(titulos, avalia("json(bytes(sys.inputs.x)).map(s => limpa(s))", x=json.dumps(list(titulos))))), titulos)
+
+
+def bib_de_sites(tmp):
+    """O que vem de sites e de quem digita à mão: marca BOM, intervalos, abreviaturas, notas e nomes."""
+    r = referencias("\ufeff" + r'''@article{intervalo, title={T}, journaltitle={R}, volume={12--13}, number={3--4}, pages={p.45}, date={2020-3-5}}
+@article{especial, title={T}, journaltitle={R}, number={Edição especial}, pages={pp. 1--9}, date={15-03-2020}}
+@book{volumes, title={T}, volumes={4 v.}, location={B}, publisher={X}, date={2020}} @book{mesmalinha, title={Food \&amp; X}, location={B}, publisher={X}, date={2020}}
+@inproceedings{google, title={P}, booktitle={Anais do Congresso de X}, organization={IEEE}, location={B}, date={2020}}
+@inproceedings{acm, title={P}, booktitle={Anais do Congresso de X}, address={New York}, location={Honolulu}, publisher={ACM}, date={2020}}
+@misc{quebrada, title={C}, date={2020}, note={Apresentado no Congresso,
+   2020, Belém. Tema: livre}}
+@misc{pontos, title={C}, date={2020}, note={Mimeografado.
+Prompt: O que é}}
+@book{doutor, author={{Escola Estadual Dr. Lucas Machado}}, title={T}, location={B}, publisher={X}, date={2020}}
+@book{coord, editor={Silva, A}, editortype={coordenadora}, title={T}, location={B}, publisher={X}, date={2020}}
+@book{nomes, author={Bento XVI, Papa and DA SILVA, Ana and SOUZA-LIMA, B}, title={T}, location={B}, publisher={X}, date={2020}}
+@report{relatorio, author={{IPEA}}, title={T}, type={Texto para Discussão}, number={2345}, location={B}, publisher={X}, date={2020}}
+@misc{pronta, referencia={ARQUIVO. Fundo X.}}
+''')
+    iguais({k: v[0] for k, v in r.items()}, {
+        "intervalo": "T. **R**, v. 12-13, n. 3-4, p. 45, 5 mar. 2020.", "especial": "T. **R**, Edição especial, p. 1-9, 15 mar. 2020.",
+        "volumes": "T. B: X, 2020. 4 v.", "mesmalinha": "FOOD & X. B: X, 2020.",
+        "google": "P. _In_: CONGRESSO DE X, 2020. **Anais** [...]. B: IEEE, 2020.",
+        "acm": "P. _In_: CONGRESSO DE X, 2020, Honolulu. **Anais** [...]. New York: ACM, 2020.",
+        "quebrada": "C. 2020. Apresentado no Congresso, 2020, Belém. Tema: livre.", "pontos": "C. 2020. Mimeografado. Prompt: O que é.",
+        "doutor": "ESCOLA ESTADUAL DR. LUCAS MACHADO. **T**. B: X, 2020.", "coord": "SILVA, A (coord.). **T**. B: X, 2020.",
+        "nomes": "BENTO XVI, Papa; SILVA, Ana da; SOUZA-LIMA, B. **T**. B: X, 2020.",
+        "relatorio": "IPEA. **T**. B: X, 2020. (Texto para Discussão, 2345).",
+    })
+    assert len(r["pronta"][1]) == 2, "texto pronto sem autor nem data precisa de aviso"
+    bib = aspas("@book{papa, author={Bento XVI, Papa}, title={T}, date={2006}}\n@jurisdiction{dec, author={{Brasil}}, title={Apelação 1}, eventdate={2020-05-04}}")
+    t = texto(compila(f"#show: normas-abnt\n#show: puc\n= Um\n@papa e @dec e #pag(<papa>, \"p. 45\")\n#referencias({bib})", tmp, "sites"))
+    assert "(Bento XVI, 2006) e (Brasil, 2020) e Bento XVI (2006, p. 45)" in t, t
+    assert "não entendi a chave" in compila(f"#show: normas-abnt\n#show: puc\n#referencias({aspas('@book{silva 2020, title={T}}')})", tmp, "espaco", falha=True)
 
 
 def datas(tmp):
@@ -299,7 +335,7 @@ Texto @dois[p. 34]. Depois @d95 @tres. De novo @dois. #pag(<quatro>, 5) diz. #ci
         t = texto(compila(f'#show: normas-abnt\n#show: puc.with(chamada: "{modo}")\n{corpo}#referencias({aspas(OBRAS)})', tmp, modo))
         # O número em expoente fica em outra altura; compara sem os espaços
         sem = lambda s: re.sub(r"\s", "", s)
-        assert modo == "expoente" or sem(certo) in sem(t), t[:900]
+        assert sem(certo) in sem(t), t[:900]
         assert re.search(r"REFERÊNCIAS 1 ?BRASIL.*2 ?DIAS.*3 ?DUARTE.*4 ?ALVES.*5 ?TELES.*6 ?DUARTE", t), t[-900:]
     nota = compila(f'#show: normas-abnt\n#show: puc.with(chamada: "numerica")\n= Um\n@dois#footnote[a]\n#referencias({aspas(OBRAS)})', tmp, "nota")
     assert "não pode ser usado junto com notas" in texto(nota)
@@ -382,6 +418,6 @@ def erros(tmp):
 
 
 TESTES = [
-    modelos, fontes_do_zotero, leitura, edicao_evento_e_grau, datas, extra_e_dois_arquivos, zotero, chamadas_autor_data, chamada_numerica, pendencias, lista,
+    modelos, fontes_do_zotero, leitura, edicao_evento_e_grau, bib_de_sites, datas, extra_e_dois_arquivos, zotero, chamadas_autor_data, chamada_numerica, pendencias, lista,
     citacao_longa, nos_documentos, erros,
 ]

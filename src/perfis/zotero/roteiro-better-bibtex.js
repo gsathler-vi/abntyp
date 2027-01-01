@@ -53,7 +53,8 @@ if (Translator.BetterBibLaTeX) {
   // Lei ou processo: o número entra no nome, se já não estiver lá
   const comNumero = ligacao => {
     const numero = zotero.number
-    if (numero && !(zotero.title || '').includes(numero)) poe('title', `${zotero.title}${ligacao}${numero}`)
+    const semPonto = s => String(s || '').replace(/\./g, '') // 8080 e 8.080 são o mesmo número
+    if (numero && !semPonto(zotero.title).includes(semPonto(numero))) poe('title', [zotero.title, numero].filter(Boolean).join(ligacao))
     tex.remove('number')
   }
 
