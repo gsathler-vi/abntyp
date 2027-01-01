@@ -528,7 +528,7 @@ def confere_fim_do_artigo(pdf):
     assert ordem == sorted(ordem), "pós-textuais fora de ordem"
     l = acha(pdf, "a) item")
     assert perto(l["x0"] - MARGEM, 0.635), "alínea do apêndice sem o recuo do perfil"
-    assert estilo(acha(pdf, "1.1 Dentro")["fonte"]) == (True, False), "seção do apêndice sem o destaque do perfil"
+    assert estilo(acha(pdf, "Dentro")["fonte"]) == (True, False), "seção do anexo sem o destaque do perfil, ou com número"
     return True
 
 
@@ -540,6 +540,25 @@ def confere_duas_colunas(pdf):
         assert perto(cm(l["x0"]), MARGEM), x
     larg = max(cm(t["x1"]) for t in pdf.pages[0].lines + pdf.pages[0].rects if cm(t["x0"]) < meio)
     assert larg < meio, f"tabela passa da coluna: {larg:.2f} cm"
+    return True
+
+
+def confere_secao_de_apendice(pdf):
+    """Seção de apêndice e de anexo sem número, no texto e no sumário."""
+    for p in pdf.pages[0], pdf.pages[-2], pdf.pages[-1]:
+        t = [l["t"] for l in linhas(p)]
+        assert not any(re.match(r"[\d.]+ (Perguntas|Trecho)", x) for x in t), t
+    for x in ("2.1 Parte", "Perguntas", "Trecho"):
+        acha(pdf, x, 0)
+    acha(pdf, "Ver Perguntas")
+    return True
+
+
+def confere_um_item_so(pdf):
+    """Listas de um item, que no Typst chegam sem ser lista: cronograma, recursos, errata e banca."""
+    t = [l["t"] for p in pdf.pages for l in linhas(p)]
+    for x in ("Tema X", "Revisão X X", "Só X", "Papel 200,00", "16 10 a b", "Prof. Fulano"):
+        assert x in t, f"falta {x!r} em {t}"
     return True
 
 
@@ -667,6 +686,37 @@ x
 x
 #glossario(("Zeta": "fim.", "Abc": lorem(30)))
 """, confere_glossario),
+    "glossario_com_lista_e_formula": ("""#show: normas-abnt
+#show: puc
+= Um
+#glossario(("Entropia": [dada por $ S = k $ em que k é constante.], "Fases": [são três:
+- sólida
+- líquida
+]))
+""", lambda pdf: all(x in pdf.pages[-1].extract_text() for x in ("𝑆", "sólida", "líquida", "em que"))),
+    "secao_de_apendice": ("""#show: normas-abnt
+#show: puc
+#sumario()
+= Um
+Ver @sub.
+= Dois
+== Parte
+x
+#apendice("A", "Roteiro")
+== Perguntas <sub>
+x
+#anexo("A", "Norma")
+== Trecho
+x
+""", confere_secao_de_apendice),
+    "um_item_so": ("""#show: normas-abnt
+#show: puc.with(documento: "projeto")
+#cronograma-simples(periodos: ("Ago.", "Set."), atividades: ("Tema", "Revisão"), marcacoes: ((1), (1, 2)))
+#cronograma-simples(periodos: ("2026": ("Dez.")), atividades: ("Só"), marcacoes: ((1)))
+#recursos(itens: (("Papel", 200)))
+#errata(itens: ((folha: 16, linha: 10, errado: "a", correto: "b")))
+#folha-aprovacao(titulo: "T", banca: ("Prof. Fulano"))
+""", confere_um_item_so),
     # O termo longo vem antes ("Grande") ou depois ("Zulu") de outro, em uma e em duas colunas
     **{f"indice_{t}_{c}col": (INDICE % (t, c), lambda pdf, c=c: confere_indice(pdf, c)) for t in ("Grande", "Zulu") for c in (1, 2)},
     "titulo_no_pe": ("""#show: normas-abnt

@@ -6,6 +6,7 @@
 #import "../core/metadata.typ" as _meta
 #import "../templates/thesis.typ": normas-abnt
 #import "../templates/research-project.typ" as _projeto
+#import "../templates/technical-report.typ": _lista
 #import "comum.typ": moeda, aplica-perfil, _enumeracao
 #import "elementos.typ": capa, folha-rosto, glossario
 #import "referencias.typ": referencias
@@ -65,6 +66,8 @@
 /// sozinho. Valor em texto sai como foi escrito e não entra na soma: nesse caso, dê `total:`.
 #let recursos(titulo: "RECURSOS", itens: (), total: none) = {
   let numero(v) = type(v) in (int, float, decimal)
+  // Um item só: no Typst, `(("Papel", 200))` é o mesmo que `("Papel", 200)`
+  let itens = if itens.len() == 2 and type(itens.first()) != array and numero(itens.last()) { (itens,) } else { itens }
   let com-valor = itens.len() > 0 and itens.all(i => type(i) == array and i.len() > 1)
   if not com-valor { return _projeto.recursos(titulo: titulo, itens: itens, total: total) }
   assert(
@@ -96,10 +99,15 @@
 /// - marcacoes: uma linha por atividade, com verdadeiro/falso ou com os números dos períodos,
 ///   contados do primeiro ao último ano: `((1, 2), (2, 3, 4))`
 #let cronograma-simples(titulo: "CRONOGRAMA", atividades: (), periodos: (), marcacoes: ()) = {
+  // Um item só: no Typst, `(3)` é o número 3, e não uma lista
+  let atividades = _lista(atividades)
   let por-ano = type(periodos) == dictionary
+  let periodos = if por-ano { periodos.pairs().map(((ano, meses)) => (ano, _lista(meses))).to-dict() } else { _lista(periodos) }
+  let marcacoes = _lista(marcacoes)
+  if atividades.len() == 1 and marcacoes.all(m => type(m) != array) { marcacoes = (marcacoes,) }
   let todos = if por-ano { periodos.values().flatten() } else { periodos }
   let n = todos.len()
-  let marcas = marcacoes.map(l => _marcas(l, n))
+  let marcas = marcacoes.map(l => _marcas(_lista(l), n))
   if not por-ano {
     return _projeto.cronograma-simples(titulo: titulo, atividades: atividades, periodos: periodos, marcacoes: marcas)
   }

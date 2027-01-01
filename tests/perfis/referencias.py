@@ -118,6 +118,32 @@ def leitura(tmp):
     assert "chave { sem fechar nesta entrada" in r["torta"][1], r["torta"]
 
 
+def edicao_evento_e_grau(tmp):
+    """F13, F30, F32: edição escrita de vários jeitos, ano no nome do evento, curso da tese e símbolos."""
+    def parte(campo, casos, resto, tipo="book"):
+        bib = "\n".join(f"@{tipo}{{k{i}, author={{Silva, Ana}}, title={{T}}, {campo}={{{v}}}, {resto}}}" for i, v in enumerate(casos))
+        r = referencias(bib)
+        iguais({v: r[f"k{i}"][0] for i, v in enumerate(casos)}, casos)
+
+    livro = lambda e: f"SILVA, Ana. **T**. {e}BH: X, 2020."
+    parte("edition", {
+        "3ª": livro("3. ed. "), "2a ed.": livro("2. ed. "), "1ª edição": livro(""), "3ª edição revista": livro("3. ed. revista. "),
+        "Edição do Kindle": livro("Edição do Kindle. "), "2nd edition": livro("2nd ed. "), "3. ed. rev. e aum.": livro("3. ed. rev. e aum. "),
+    }, "location={BH}, publisher={X}, date={2020}")
+    evento = lambda e: f"SILVA, Ana. T. _In_: {e}. **Anais** [...]. BH: X, 2020."
+    parte("eventtitle", {
+        "2019 IEEE Conference on X": evento("IEEE CONFERENCE ON X, 2019"), "ICML Workshop": evento("ICML WORKSHOP, 2020"),
+        "XXXIV Congresso de X": evento("CONGRESSO DE X, 34., 2020"), "27th Conference on X": evento("CONFERENCE ON X, 27., 2020"),
+    }, "booktitle={Anais}, location={BH}, publisher={X}, date={2020}", "inproceedings")
+    tese = lambda g: f"SILVA, Ana. **T**. 2020. {g} – PUC, BH, 2020."
+    parte("type", {
+        "Dissertação em Letras": tese("Dissertação (Mestrado em Letras)"), "Tese em Letras": tese("Tese (Doutorado em Letras)"),
+        "TCC em Direito": tese("Trabalho de Conclusão de Curso (Graduação em Direito)"), "Tese de doutorado em Letras": tese("Tese (Doutorado em Letras)"),
+    }, "institution={PUC}, location={BH}, date={2020}", "thesis")
+    titulos = {r"TGF-$\beta$ at $\geq$ 5": "TGF-β at ≥ 5", r"\textalpha{}-x": "α-x"}
+    iguais(dict(zip(titulos, avalia("json(bytes(sys.inputs.x)).map(s => limpa(s))", x=json.dumps(list(titulos))))), titulos)
+
+
 def datas(tmp):
     """F18, F20, F21, C12: datas incertas, períodos e idioma dos meses."""
     casos = {
@@ -356,6 +382,6 @@ def erros(tmp):
 
 
 TESTES = [
-    modelos, fontes_do_zotero, leitura, datas, extra_e_dois_arquivos, zotero, chamadas_autor_data, chamada_numerica, pendencias, lista,
+    modelos, fontes_do_zotero, leitura, edicao_evento_e_grau, datas, extra_e_dois_arquivos, zotero, chamadas_autor_data, chamada_numerica, pendencias, lista,
     citacao_longa, nos_documentos, erros,
 ]

@@ -96,6 +96,14 @@
   "textonehalf": "½", "ldots": "...", "dots": "...", "textellipsis": "...", "times": "×",
   "ss": "ß", "o": "ø", "O": "Ø", "ae": "æ", "AE": "Æ", "oe": "œ", "OE": "Œ", "l": "ł", "L": "Ł",
   "aa": "å", "AA": "Å", "i": "i", "j": "j", "S": "§", "copyright": "©", "textregistered": "®",
+  // Letras gregas e sinais, comuns em títulos de saúde e exatas
+  "alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "epsilon": "ε", "varepsilon": "ε", "zeta": "ζ", "eta": "η",
+  "theta": "θ", "iota": "ι", "kappa": "κ", "lambda": "λ", "mu": "μ", "nu": "ν", "xi": "ξ", "pi": "π", "rho": "ρ",
+  "sigma": "σ", "tau": "τ", "upsilon": "υ", "phi": "φ", "varphi": "φ", "chi": "χ", "psi": "ψ", "omega": "ω",
+  "Gamma": "Γ", "Delta": "Δ", "Theta": "Θ", "Lambda": "Λ", "Xi": "Ξ", "Pi": "Π", "Sigma": "Σ", "Phi": "Φ", "Psi": "Ψ",
+  "Omega": "Ω", "textalpha": "α", "textbeta": "β", "textgamma": "γ", "textdelta": "δ", "textmu": "µ",
+  "geq": "≥", "ge": "≥", "leq": "≤", "le": "≤", "neq": "≠", "pm": "±", "textpm": "±", "approx": "≈", "sim": "~",
+  "infty": "∞", "cdot": "·", "circ": "°", "to": "→", "rightarrow": "→", "textgreater": ">", "textless": "<",
   "texttrademark": "™", "euro": "€", "pounds": "£", "quad": " ", "newline": " ", "par": " ",
 )
 

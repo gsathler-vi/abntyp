@@ -164,6 +164,7 @@
   autor: none, titulo: none, subtitulo: none, natureza: none, objetivo: none,
   instituicao: none, area: none, local: none, data: none, banca: (),
 ) = {
+  let banca = _relatorio._lista(banca) // um membro só
   abre-anverso()
   set page(numbering: none)
   context {
@@ -203,11 +204,11 @@
 }
 
 /// Errata do abntyp, com as células centralizadas e colunas iguais, como no modelo [T15].
-#let errata(..args) = {
+#let errata(itens: (), ..args) = {
   show table: it => if it.align == center { it } else {
     table(columns: (1fr,) * 4, stroke: 0.5pt, inset: 6pt, align: center, ..it.children)
   }
-  _relatorio.errata(..args)
+  _relatorio.errata(itens: _relatorio._lista(itens), ..args) // também com um erro só
 }
 
 // ---------------------------------------------------------------------------
@@ -274,7 +275,9 @@
   titulo-sem-num[GLOSSÁRIO]
   set par(first-line-indent: 0pt, leading: abnt-leading(1), spacing: abnt-leading(1) + 1.15em)
   for (termo, definicao) in itens.pairs().sorted(key: p => sort-key(p.at(0))) {
-    par[*#termo:* #definicao]
+    // Sem `par[...]`, que apagaria lista e fórmula destacada de dentro da definição
+    [*#termo:* #definicao]
+    parbreak()
   }
   if quebra == true { pagebreak(weak: true) }
   if quebra == auto { context if not _texto-continuo.get() { pagebreak(weak: true) } }

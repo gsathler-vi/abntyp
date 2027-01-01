@@ -4,7 +4,7 @@
 // as linhas da matriz de decisões. O que não aparece aqui fica como no abntyp.
 // Use `puc.typ`, que reúne este arquivo e o abntyp inteiro.
 
-#import "../core/setup.typ": _abnt-titulo, _titulo-sticky, _vao
+#import "../core/setup.typ": _numeracao-secoes, _abnt-titulo, _titulo-sticky, _vao
 #import "../core/page.typ": abre-anverso, abnt-fator-titulo
 #import "../core/spacing.typ": abnt-leading, abnt-top-edge, abnt-bottom-edge
 #import "../core/lists.typ": numeracao-enum
@@ -38,6 +38,15 @@
   show heading.where(level: 3): secao(3)
   show heading.where(level: 4): secao(4)
   show heading.where(level: 5): secao(5)
+
+  // Seção dentro de apêndice ou anexo sai sem número; sem isto, continuaria a contagem do último
+  // capítulo ("2.3"). O apêndice põe a contagem em zero, e o que começa por zero não é numerado.
+  set heading(numbering: (..n) => if n.pos().first() != 0 { _numeracao-secoes(..n) })
+  show heading.where(level: 1): it => {
+    it
+    let nome = repr(it.supplement)
+    if it.numbering == none and ("[Apêndice " in nome or "[Anexo " in nome) { counter(heading).update(0) }
+  }
   body
 }
 

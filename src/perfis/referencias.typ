@@ -198,9 +198,17 @@
 #let _edicao(r) = {
   let e = _g(r, "edition")
   if e == none { return none }
-  if e.match(rx("^\d+$")) == none { return if "ed" in e { e } else { e + " ed." } }
+  // "3ª", "3a ed.", "3ª edição" -> 3; "3ª edição revista" -> 3. ed. revista; "3rd edition" -> 3, em inglês
+  let ingles = e.match(rx("^(?i)(\d+)(?:st|nd|rd|th)(?: *(?:ed\.?|edition))?$"))
+  if ingles != none { e = ingles.captures.first() } else {
+    e = e.replace(rx("^(?i)(\d+) ?[.ªº°ao]* ?(?:ed\.?|edição|edicao)?$"), m => m.captures.first())
+      .replace(rx("^(?i)(\d+) ?[.ªº°ao]* ?(?:edição|edicao|ed\.) "), m => m.captures.first() + ". ed. ")
+  }
+  if e.match(rx("^\d+$")) == none {
+    return if lower(e).match(rx("\bed\b|\bedi|reimpr|tiragem")) != none { e } else { e + " ed." }
+  }
   if e == "1" { return none } // a partir da segunda (4.1.4)
-  if r.lingua != "en" { return e + ". ed." }
+  if r.lingua != "en" and ingles == none { return e + ". ed." }
   let fim = if e.match(rx("1[123]$")) != none { "th" } else { ("1": "st", "2": "nd", "3": "rd").at(e.last(), default: "th") }
   e + fim + " ed."
 }
@@ -391,15 +399,18 @@
   if "(" in t { return t }
   let curso = t.match(rx("^(?i)(?:tese|dissertação|tcc|trabalho de conclusão de curso|monografia)(?: de)?\s*[-–,:]?\s*(.*)$"))
   let curso = if curso != none { curso.captures.first() } else { t }
+  // "Dissertação em Letras" -> Mestrado em Letras; "de mestrado em Letras" -> Mestrado em Letras
+  let grau(padrao, tem-grau) = if tem-grau { upper(curso.first()) + curso.slice(curso.first().len()) }
+    else if curso.starts-with("em ") { padrao + " " + curso } else { padrao }
   if cru.match(rx("doutorado|ph\.? ?d|phdthesis|^tese")) != none {
-    return "Tese (" + (if "outorado" in curso { curso } else { "Doutorado" }) + ")"
+    return "Tese (" + grau("Doutorado", "outorado" in curso) + ")"
   }
   if cru.match(rx("mestrado|master|mathesis|^dissert")) != none {
-    return "Dissertação (" + (if "estrado" in curso { curso } else { "Mestrado" }) + ")"
+    return "Dissertação (" + grau("Mestrado", "estrado" in curso) + ")"
   }
   if cru.match(rx("gradua|bachar|licencia|especializa|mba|bathesis|^tcc|^monog|trabalho de conc")) != none {
     let geral = lower(curso).match(rx("gradua|bachar|licencia|especializa|mba")) == none or cru == "bathesis"
-    return "Trabalho de Conclusão de Curso (" + (if geral { "Graduação" } else { curso }) + ")"
+    return "Trabalho de Conclusão de Curso (" + grau("Graduação", not geral) + ")"
   }
   if cru in ("thesis", "inthesis") { "Tese ou dissertação" } else { t }
 }
@@ -448,7 +459,8 @@
   if m != none { return (m.captures.first(), m.captures.at(1), m.captures.last().trim(rx("[, ]+"))) }
   let m = s.match(rx("^(\d+)\s*(?:º|°|ª|o|a|st|nd|rd|th|\.)?\s+(.+)$"))
   if m != none { return (m.captures.last(), m.captures.first() + ".", "") }
-  let m = s.match(rx("^([IVXLCDM]+)\s+(\p{Lu}.*)$"))
+  // Só algarismo romano bem formado: "ICML Workshop" começa por sigla
+  let m = s.match(rx("^(C{0,3}(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))\s+(\p{Lu}.*)$"))
   if m != none { return (m.captures.last(), str(_romano(m.captures.first())) + ".", "") }
   (s, "", "")
 }
@@ -701,6 +713,12 @@
   if e.tipo in ("inproceedings", "conference", "proceedings") and "eventtitle" not in r {
     let evento = _evento-dos-anais(_g(r, if e.tipo == "proceedings" { "title" } else { "booktitle" }))
     if evento != none { r.eventtitle = evento }
+  }
+  // "2019 IEEE Conference on X": é o ano do evento, e não o número dele
+  let m = r.at("eventtitle", default: "").match(rx("^((?:19|20)\d\d)\s+(.+)$"))
+  if m != none {
+    r.eventtitle = m.captures.last()
+    if "eventdate" not in r { r.eventdate = m.captures.first() }
   }
   if e.tipo == "standard" { _numero-no-titulo(r) } else { r }
 }
