@@ -7,7 +7,7 @@
 #import "../core/spacing.typ": abnt-leading
 #import "referencias.typ": referencias
 #import "../templates/article.typ" as _artigo
-#import "comum.typ": aplica-perfil, _colunas, _documento
+#import "comum.typ": aplica-perfil, _colunas, _documento, _enumeracao, _regras-citacoes, _regras-siglas
 #import "elementos.typ": _titulo
 
 // Título do resumo e nome das palavras-chave em cada idioma [A06]
@@ -74,6 +74,11 @@
     numbering: none,
   )
   _documento.update("artigo")
+  _enumeracao.update(enumeracao)
+  // As notas de rodapé só recebem as regras que valem desde o começo do documento. Sem estas duas
+  // aqui, a citação na nota sairia sem forma, e a sigla, sem o nome completo
+  show: _regras-citacoes
+  show: _regras-siglas
 
   let perfil = aplica-perfil.with(documento: "artigo", enumeracao: enumeracao)
 

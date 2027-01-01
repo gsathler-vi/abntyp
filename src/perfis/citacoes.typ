@@ -32,13 +32,16 @@
 // forma: "p" entre parênteses, "s" sem parênteses, "f" autor na frase, "a" só ano, "n" só nome
 #let _escreve(itens) = {
   let consulta = _consulta.final()
+  assert(consulta != none, message: "há citações no texto, mas falta a lista: escreva #referencias(read(\"arquivo.bib\")) no fim")
   let sistema = _chamada.final()
   let numerica = sistema != "autor-data"
-  let obras = if consulta == none { (:) } else { consulta(_citadas(numerica), numerica) }
-  let vazia = (nome: "?", frase: "?", ano: "?", numero: 0)
-  let itens = itens.map(((chave, forma, onde)) => (chave: chave, forma: forma, onde: onde, ..obras.at(chave, default: vazia)))
+  let obras = consulta(_citadas(numerica), numerica)
+  for (chave, ..) in itens {
+    assert(chave in obras, message: "a chave <" + chave + "> não está no .bib; confira se foi escrita como no arquivo")
+  }
+  let itens = itens.map(((chave, forma, onde)) => (chave: chave, forma: forma, onde: onde, ..obras.at(chave)))
 
-  let liga(o, corpo) = if o.chave in obras { link(label("ref:" + o.chave), corpo) } else { corpo }
+  let liga(o, corpo) = link(label("ref:" + o.chave), corpo)
   let com-onde(o) = if o.onde not in (none, "") { [, #_localizacao(o.onde)] }
 
   // Obras de um mesmo parêntese
@@ -53,10 +56,10 @@
     }
     // Ordem alfabética, a mesma da lista [C11]; mesmo autor, anos em ordem e separados por
     // vírgula [C10], a não ser que alguma traga a página
-    let autores = lista.sorted(key: o => o.numero).map(o => o.nome).dedup()
+    let autores = lista.sorted(key: o => o.numero).map(o => o.pessoa).dedup()
     let grupos = ()
-    for nome in autores {
-      let dele = lista.filter(o => o.nome == nome).sorted(key: o => o.ano)
+    for pessoa in autores {
+      let dele = lista.filter(o => o.pessoa == pessoa).sorted(key: o => o.ano)
       if dele.all(o => o.onde in (none, "")) { grupos.push(dele) } else { grupos += dele.map(o => (o,)) }
     }
     grupos.map(g => {
@@ -78,7 +81,7 @@
   let grupos = ()
   for o in itens {
     let g = if grupos.len() > 0 { grupos.last() }
-    let junta = g != none and g.first().forma == o.forma and (o.forma in ("p", "s") or o.forma == "f" and g.first().frase == o.frase)
+    let junta = g != none and g.first().forma == o.forma and (o.forma in ("p", "s") or o.forma == "f" and g.first().pessoa == o.pessoa)
     if junta {
       if o.onde not in (none, "") or g.all(x => x.chave != o.chave) { grupos.last().push(o) }
     } else { grupos.push((o,)) }
@@ -144,6 +147,27 @@
   if partes.len() > 0 { partes.join[, ] }
 }
 
+// Dá nome aos valores soltos, na ordem: ("Silva", 2023, 45) ou (<chave>, 45), porque o ano da
+// <chave> está no .bib. Valor a mais ou nome que não existe (`página:`, com acento) para com aviso:
+// o Typst aceitaria calado, e a página sumiria da citação.
+#let _com-nome(funcao, nomes, args, soltos: auto) = {
+  let soltos = if soltos == auto { args.pos() } else { soltos }
+  let anterior = none
+  for (nome, valor) in nomes {
+    let e-ano-da-chave = nome.starts-with("ano") and type(anterior) == label
+    let serve = soltos.len() > 0 and (nome != "pagina" or type(soltos.first()) != label) // <chave> não é página
+    if valor == none and not e-ano-da-chave and serve {
+      valor = soltos.remove(0)
+      nomes.insert(nome, valor)
+    }
+    if not e-ano-da-chave { anterior = valor }
+  }
+  let sobra = args.named().keys()
+  assert(sobra.len() == 0, message: funcao + "(): não existe o parâmetro " + sobra.join(", ") + "; os nomes vão sem acento, como em pagina: 45")
+  assert(soltos.len() == 0, message: funcao + "(): há um valor a mais: " + repr(soltos.at(0, default: none)) + "; a página vai em pagina: 45")
+  nomes
+}
+
 /// (Silva, 2023, p. 45). `autor` é a `<chave>` do .bib; em texto, vale para obra fora do .bib:
 /// `#citar("Silva", 2023, pagina: 45)`.
 /// - volume, tomo, secao, pagina, localizacao: onde está o trecho
@@ -152,9 +176,7 @@
   autor: none, ano: none, pagina: none, volume: none, tomo: none, secao: none, localizacao: none,
   grifo: none, traducao: none, ..args,
 ) = {
-  let pos = args.pos()
-  if autor == none and pos.len() >= 1 { autor = pos.at(0) }
-  if ano == none and pos.len() >= 2 { ano = pos.at(1) }
+  let (autor, ano, pagina) = _com-nome("citar", (autor: autor, ano: ano, pagina: pagina), args)
   let onde = _onde(volume: volume, tomo: tomo, secao: secao, pagina: pagina, localizacao: localizacao, traducao: traducao, grifo: grifo)
   if type(autor) == label { cite(autor, supplement: onde) } else {
     let partes = (autor, ano, onde).filter(p => p not in (none, ""))
@@ -165,9 +187,9 @@
 /// Autor na frase: `#pag(<silva2023>, 45)` escreve Silva (2023, p. 45).
 /// - autor: outra grafia para o nome, só nesta chamada
 #let pag(
-  chave, autor: none, volume: none, tomo: none, secao: none, localizacao: none, grifo: none, traducao: none, ..args,
+  chave, autor: none, pagina: none, volume: none, tomo: none, secao: none, localizacao: none, grifo: none, traducao: none, ..args,
 ) = {
-  let pagina = if args.pos().len() >= 1 { args.pos().at(0) }
+  let pagina = _com-nome("pag", (pagina: pagina), args).pagina
   let onde = _onde(volume: volume, tomo: tomo, secao: secao, pagina: pagina, localizacao: localizacao, traducao: traducao, grifo: grifo)
   if autor == none { cite(chave, form: "prose", supplement: onde) } else {
     [#autor (#cite(chave, form: "year", supplement: onde))]
@@ -179,9 +201,7 @@
   autor: none, ano: none, pagina: none, volume: none, tomo: none, secao: none, localizacao: none,
   grifo: none, traducao: none, ..args,
 ) = {
-  let pos = args.pos()
-  if autor == none and pos.len() >= 1 { autor = pos.at(0) }
-  if ano == none and pos.len() >= 2 { ano = pos.at(1) }
+  let (autor, ano, pagina) = _com-nome("citar-autor", (autor: autor, ano: ano, pagina: pagina), args)
   let onde = _onde(volume: volume, tomo: tomo, secao: secao, pagina: pagina, localizacao: localizacao, traducao: traducao, grifo: grifo)
   if type(autor) == label { cite(autor, form: "prose", supplement: onde) } else {
     [#autor (#ano#if onde != none [, #onde])]
@@ -197,10 +217,10 @@
 /// Citação de citação [C21]: `#apud("Freire", 1994, <oliveira2021>, 25)` escreve
 /// (Freire, 1994 apud Oliveira; Costa, 2021, p. 25). Só a obra consultada vai para a lista.
 #let apud(
-  autor-original, ano-original, chave-consultada, pagina-original: none, localizacao-original: none,
+  autor-original, ano-original, chave-consultada, pagina: none, pagina-original: none, localizacao-original: none,
   localizacao: none, frase: false, ..args,
 ) = {
-  let pagina = if args.pos().len() >= 1 { args.pos().at(0) }
+  let pagina = _com-nome("apud", (pagina: pagina), args).pagina
   let original = _onde(pagina: pagina-original, localizacao: localizacao-original)
   let onde = _onde(pagina: pagina, localizacao: localizacao)
   let consultada = cite(chave-consultada, supplement: [#_sem-parenteses#onde])
@@ -213,11 +233,10 @@
   autor-original: none, ano-original: none, autor-secundario: none, ano-secundario: none,
   pagina-original: none, localizacao-original: none, pagina: none, localizacao: none, frase: false, ..args,
 ) = {
-  let pos = args.pos()
-  if autor-original == none and pos.len() >= 1 { autor-original = pos.at(0) }
-  if ano-original == none and pos.len() >= 2 { ano-original = pos.at(1) }
-  if autor-secundario == none and pos.len() >= 3 { autor-secundario = pos.at(2) }
-  if ano-secundario == none and pos.len() >= 4 { ano-secundario = pos.at(3) }
+  let (autor-original, ano-original, autor-secundario, ano-secundario, pagina) = _com-nome("citar-apud", (
+    autor-original: autor-original, ano-original: ano-original,
+    autor-secundario: autor-secundario, ano-secundario: ano-secundario, pagina: pagina,
+  ), args)
   if type(autor-secundario) == label {
     apud(
       autor-original, ano-original, autor-secundario, ..if pagina != none { (pagina,) },
@@ -232,13 +251,11 @@
 }
 
 // Texto e fonte das citações diretas: aceitam ("Silva", 2023, 45)[texto] e (<chave>, pagina: 45)[texto]
-#let _dados-da-citacao(nomeados, pos) = {
-  let d = nomeados
-  let resto = pos.slice(0, -1)
-  for (i, nome) in ("autor", "ano", "pagina").enumerate() {
-    if d.at(nome, default: none) == none and i < resto.len() { d.insert(nome, resto.at(i)) }
-  }
-  (corpo: _trim-body(pos.last()), fonte: d.pairs().filter(((_, v)) => v != none).to-dict())
+#let _dados-da-citacao(funcao, nomeados, args) = {
+  let (..soltos, corpo) = args.pos()
+  let (autor, ano, pagina) = nomeados
+  let d = nomeados + _com-nome(funcao, (autor: autor, ano: ano, pagina: pagina), args, soltos: soltos)
+  (corpo: _trim-body(corpo), fonte: d.pairs().filter(((_, v)) => v != none).to-dict())
 }
 
 /// Citação direta curta, de até três linhas, entre aspas. As aspas de dentro viram simples
@@ -247,10 +264,10 @@
   autor: none, ano: none, pagina: none, volume: none, tomo: none, secao: none, localizacao: none,
   grifo: none, traducao: none, ..args,
 ) = {
-  let (corpo, fonte) = _dados-da-citacao((
+  let (corpo, fonte) = _dados-da-citacao("citacao-curta", (
     autor: autor, ano: ano, pagina: pagina, volume: volume, tomo: tomo, secao: secao,
     localizacao: localizacao, grifo: grifo, traducao: traducao,
-  ), args.pos())
+  ), args)
   [\u{201C}]
   {
     show "\u{201C}": "\u{2018}"
@@ -270,10 +287,10 @@
   autor: none, ano: none, pagina: none, volume: none, tomo: none, secao: none, localizacao: none,
   grifo: none, traducao: none, ponto: true, ..args,
 ) = {
-  let (corpo, fonte) = _dados-da-citacao((
+  let (corpo, fonte) = _dados-da-citacao("citacao-longa", (
     autor: autor, ano: ano, pagina: pagina, volume: volume, tomo: tomo, secao: secao,
     localizacao: localizacao, grifo: grifo, traducao: traducao,
-  ), args.pos())
+  ), args)
   context {
     let vao = _vao(abnt-fator-titulo.get()) // a mesma dos títulos e das ilustrações [G50]
     block(above: vao, below: vao, width: 100%, inset: (left: 4cm), {

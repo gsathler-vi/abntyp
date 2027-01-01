@@ -8,6 +8,7 @@
 #import "../core/page.typ": abre-anverso, abnt-fator-titulo
 #import "../core/spacing.typ": abnt-leading, abnt-top-edge, abnt-bottom-edge
 #import "../core/lists.typ": numeracao-enum
+#import "../core/sorting.typ": remove-accents
 #import "../elements/toc.typ": _titulo-pre
 #import "../elements/toc.typ" as _toc
 #import "../text/tables.typ" as _tables
@@ -112,15 +113,17 @@
   h(recuo) + box(width: largura, align(left, corpo))
 }
 
+// Estilo das alíneas dado ao modelo, como em `normas-abnt(enumeracao: "latex")`
+#let _enumeracao = state("puc-enumeracao", "abnt")
+
 #let _regras-alineas(body, enumeracao: "abnt") = {
-  let numero = numeracao-enum(enumeracao)
   set enum(
     indent: 0pt,
     body-indent: 0pt,
     full: true,
     number-align: start + top,
-    numbering: (..n) => _marcador(
-      numero(..n),
+    numbering: (..n) => context _marcador(
+      numeracao-enum(if enumeracao == auto { _enumeracao.get() } else { enumeracao })(..n),
       recuo: if n.pos().len() == 1 { _passo-alinea } else { 0cm },
     ),
   )
@@ -160,10 +163,12 @@
     if type(v) == relative { v.length } else if type(v) == length { v } else { padrao }
   }
   let (a, b) = if type(m) == dictionary and "inside" in m { ("inside", "outside") } else { ("left", "right") }
-  let largura = page.width - lado(a, 3cm) - lado(b, 2cm)
+  // Página deitada: o Typst não troca `width` e `height`
+  let (folha-l, folha-a) = if page.flipped { (page.height, page.width) } else { (page.width, page.height) }
+  let largura = folha-l - lado(a, 3cm) - lado(b, 2cm)
   let n = _colunas.get()
   // 4% é o espaço que `columns()` deixa entre as colunas
-  (largura * (1 - 0.04 * (n - 1)) / n, page.height - lado("top", 3cm) - lado("bottom", 2cm))
+  (largura * (1 - 0.04 * (n - 1)) / n, folha-a - lado("top", 3cm) - lado("bottom", 2cm))
 }
 
 // `tabela()` entrega os seus argumentos marcados com <puc-tabela>, e quem desenha é a regra
@@ -185,13 +190,19 @@
     (primeira, if fim.len() > 0 { fim.first().location().page() } else { primeira })
   }
 
+  // O Typst reserva para o cabeçalho a altura que ele tem na primeira página. Por isso a faixa do
+  // título tem a mesma altura em todas; na primeira, vazia, ela sobe para cima do título já escrito
+  let faixa = if titulo == none { 0pt } else {
+    measure(width: _area-de-texto().first(), pad(bottom: 0.65em, titulo)).height
+  }
+  v(-faixa)
   grid(
     columns: 100%,
     align: lado,
-    grid.header(context {
+    grid.header(block(width: 100%, height: faixa, context {
       let (primeira, _) = paginas()
-      if titulo != none and here().page() > primeira { pad(bottom: 0.65em, titulo) }
-    }),
+      if titulo != none and here().page() > primeira { titulo }
+    })),
     grid(
       grid.header(align(right, context {
         let (primeira, ultima) = paginas()
@@ -268,17 +279,38 @@
   "retrato": "Retrato",
 )
 
+// "Gráfico" e "gráfico" valem "grafico", e "figura", "imagem": cada grafia a mais teria a sua
+// própria numeração e a sua própria lista.
+#let _tipo-certo(tipo) = {
+  if type(tipo) == array { return tipo.map(_tipo-certo) }
+  if type(tipo) != str { return tipo }
+  let t = lower(remove-accents(tipo))
+  if t == "figura" { "imagem" } else { t }
+}
+
+// Há uma `#tabela(...)` neste conteúdo?
+#let _tem-tabela(c) = type(c) == content and (
+  c.at("label", default: none) == <puc-tabela>
+    or c.at("children", default: ()).any(_tem-tabela)
+    or _tem-tabela(c.at("child", default: none)) or _tem-tabela(c.at("body", default: none))
+)
+
 /// Igual ao `container()` do abntyp, com três diferenças:
 /// - o nome da ilustração vem do tipo: `tipo: "grafico"` escreve "Gráfico 1" (também "mapa",
-///   "fotografia", "fluxograma", "organograma", "esquema", "desenho", "planta" e "retrato") [T27];
+///   "fotografia", "fluxograma", "organograma", "esquema", "desenho", "planta" e "retrato"); outro
+///   nome sai como foi escrito. Sem `tipo:`, `#tabela(...)` é tabela, e o resto, figura [T27];
 /// - o título usa toda a largura do texto, como nos modelos da PUC, e não só a da
 ///   ilustração [G33, G34]; `largura-titulo:` limita;
 /// - a fonte e as notas começam na margem esquerda da ilustração, também na tabela [G38].
 #let container(
-  body, tipo: "imagem", suplemento: auto, fonte: auto, origem: none, explicacao: none,
+  body, tipo: auto, suplemento: auto, fonte: auto, origem: none, explicacao: none,
   nota: none, largura-titulo: auto, ..args,
 ) = {
-  let suplemento = if suplemento == auto and type(tipo) == str { _nomes-de-tipo.at(tipo, default: auto) } else { suplemento }
+  let escrito = tipo
+  let tipo = if tipo != auto { _tipo-certo(tipo) } else if _tem-tabela(body) { "tabela" } else { "imagem" }
+  let suplemento = if suplemento == auto and type(tipo) == str and tipo not in ("imagem", "tabela", "quadro") {
+    _nomes-de-tipo.at(tipo, default: upper(escrito.first()) + escrito.slice(escrito.first().len()))
+  } else { suplemento }
   let origem = if fonte not in (auto, none) { fonte } else { origem }
   // Sem fonte: o abntyp para e explica
   if fonte == auto and origem == none { return _figures.container(body, tipo: tipo, ..args) }
@@ -445,12 +477,17 @@
 /// Aplica as regras comuns. É o que `puc()` faz; os modelos usam também nas partes que saem
 /// antes ou depois do texto, como o resumo do artigo.
 #let aplica-perfil(
-  documento: "trabalho", siglas: (:), numerar-equacoes: "rotuladas", enumeracao: "abnt", chamada: auto,
+  documento: "trabalho", siglas: (:), numerar-equacoes: "rotuladas", enumeracao: auto, chamada: auto,
   pendencias: auto, body,
 ) = {
   assert(
     documento in ("trabalho", "projeto", "relatorio", "artigo"),
     message: "puc(documento:) aceita \"trabalho\", \"projeto\", \"relatorio\" ou \"artigo\"",
+  )
+  // Sem isto, um `#show: puc` simples tiraria as regras do artigo sem ninguém notar [G34, A09, A10]
+  context assert(
+    documento == "artigo" or _documento.get() != "artigo",
+    message: "este documento usa artigo(...): escreva puc.with(documento: \"artigo\")",
   )
   _documento.update(documento)
   show: _regras-secoes

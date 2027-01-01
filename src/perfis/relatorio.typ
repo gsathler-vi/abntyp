@@ -8,6 +8,7 @@
 #import "../core/spacing.typ": abnt-leading
 #import "../core/identifiers.typ": format-issn
 #import "../templates/technical-report.typ" as _rel
+#import "comum.typ": _enumeracao, _regras-citacoes, _regras-siglas
 #import "elementos.typ": _titulo, _cidade-e-ano, _texto-continuo
 #import "referencias.typ": referencias
 
@@ -24,6 +25,11 @@
   reiniciar-notas: false, arquivo-bibliografia: none, titulo-bibliografia: "REFERÊNCIAS", ..args, body,
 ) = {
   show: _rel.relatorio.with(reiniciar-notas: reiniciar-notas, ..args)
+  _enumeracao.update(args.named().at("enumeracao", default: "abnt"))
+  // As notas de rodapé só recebem as regras que valem desde o começo do documento. Sem estas duas
+  // aqui, a citação na nota sairia sem forma, e a sigla, sem o nome completo
+  show: _regras-citacoes
+  show: _regras-siglas
   _bibliografia.update((arquivo: arquivo-bibliografia, titulo: titulo-bibliografia))
   _texto-continuo.update(true)
   show heading.where(level: 1): set heading(supplement: "Seção")

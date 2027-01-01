@@ -14,7 +14,7 @@
 #import "../elements/index.typ" as _index
 #import "../text/headings.typ": titulo-sem-num
 #import "../templates/technical-report.typ" as _relatorio
-#import "comum.typ": _nao-no-artigo
+#import "comum.typ": _nao-no-artigo, _tipo-certo
 
 // ---------------------------------------------------------------------------
 // Capa, folha de rosto e folha de aprovação
@@ -235,6 +235,7 @@
 /// - tipo: faz só a lista desse tipo; `"todas"` junta tudo em uma lista, como no abntyp
 /// - titulo: troca o título, quando há um só tipo
 #let lista-ilustracoes(tipo: auto, titulo: auto) = {
+  let tipo = _tipo-certo(tipo)
   if tipo == "todas" {
     return _toc.lista-ilustracoes(tipo: "todas", titulo: if titulo == auto { "LISTA DE ILUSTRAÇÕES" } else { titulo })
   }

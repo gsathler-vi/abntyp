@@ -24,17 +24,18 @@
 /// - documento: "trabalho" (padrão), "projeto", "relatorio" ou "artigo"
 /// - siglas: dicionário sigla -> nome completo, usado por `sigla()` e `lista-siglas()`
 /// - numerar-equacoes: "rotuladas" (padrão: só as que têm rótulo), "todas" ou "nenhuma"
-/// - enumeracao: "abnt" (padrão) ou "latex", como em `normas-abnt`
+/// - enumeracao: "abnt" (padrão) ou "latex", como em `normas-abnt`; aqui ou lá, tanto faz
 /// - chamada: "autor-data" (padrão), "numerica", com o número entre parênteses, ou "expoente"
 /// - pendencias: quadro depois das referências com os dados que faltam no .bib, só se faltar
 ///   algum; `false` na versão final
+/// Em `enumeracao`, `chamada` e `pendencias`, `auto` mantém o que já foi escolhido.
 #let puc(
   documento: "trabalho",
   siglas: (:),
   numerar-equacoes: "rotuladas",
-  enumeracao: "abnt",
-  chamada: "autor-data",
-  pendencias: true,
+  enumeracao: auto,
+  chamada: auto,
+  pendencias: auto,
   body,
 ) = aplica-perfil(
   documento: documento,
@@ -52,6 +53,11 @@
   arquivo-bibliografia: none, titulo-bibliografia: "REFERÊNCIAS", enumeracao: "abnt", ..args, body,
 ) = {
   show: _tese.normas-abnt.with(enumeracao: enumeracao, ..args)
+  _enumeracao.update(enumeracao)
+  // As notas de rodapé só recebem as regras que valem desde o começo do documento. Sem estas duas
+  // aqui, a citação na nota sairia sem forma, e a sigla, sem o nome completo
+  show: _regras-citacoes
+  show: _regras-siglas
   body
   if arquivo-bibliografia != none {
     show: aplica-perfil.with(enumeracao: enumeracao)

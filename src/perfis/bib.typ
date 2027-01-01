@@ -179,8 +179,9 @@
   let nome = none // campo aberto por "="
   let palavra = none
   let valor = none
+  let antes = none // o valor sem a última palavra solta, para quando falta a vírgula
   for (e-valor, s) in partes {
-    if e-valor { valor = (if valor == none { "" } else { valor }) + s; continue }
+    if e-valor { valor = (if valor == none { "" } else { valor }) + s; antes = none; continue }
     // `%` no começo da linha é comentário
     for w in s.replace(rx("(?m)^[ \t]*%.*$"), "").matches(rx("[^\s,=#]+|[,=]")) {
       if w.text == "," {
@@ -189,13 +190,19 @@
         nome = none
         palavra = none
         valor = none
+        antes = none
       } else if w.text == "=" {
+        // "title = {A} author = {B}": faltou a vírgula. O campo aberto acaba antes de `author`
+        if nome != none and antes != none { campos.insert(nome, antes) }
         nome = if palavra == none { none } else { lower(palavra) }
         valor = none
+        antes = none
       } else if nome == none {
         palavra = w.text
       } else {
         // Número, mês (jan) ou nome definido por @string; "#" só emenda os pedaços
+        antes = valor
+        palavra = w.text
         valor = (if valor == none { "" } else { valor }) + macros.at(lower(w.text), default: w.text)
       }
     }
@@ -218,7 +225,8 @@
       if tipo in ("comment", "preamble") { continue }
       let corpo = arquivo.slice(m.end, if i + 1 < inicios.len() { inicios.at(i + 1).start } else { arquivo.len() })
       if tipo == "string" { macros += _campos(corpo).campos; continue }
-      let chave = corpo.match(rx("^\s*([^,\s{}]+)\s*[,}]"))
+      // A chave acaba na vírgula ou, se ela faltar, antes do primeiro campo: "@book{silva2020 title = ..."
+      let chave = corpo.match(rx("^\s*([^,\s{}]+)\s*(?:[,}]|\s[A-Za-z-]+\s*=)"))
       if chave == none { continue }
       let chave = chave.captures.first()
       if chave in neste { repetidas.push(chave); continue }
@@ -298,7 +306,7 @@
 // Nomes que os mesmos dados têm em outros programas
 #let _apelidos = (
   journal: "journaltitle", address: "location", school: "institution", hyphenation: "langid",
-  tome: "tomo", section: "secao",
+  tome: "tomo", section: "secao", data: "date", tipo: "type",
 )
 
 /// Entrada de uma chave: `tipo` e `campos`, já com os arquivos somados, os apelidos trocados
@@ -403,10 +411,14 @@
   }
   let palavras = s.split(" ")
   if palavras.len() == 1 or lower(palavras.first()) in _instituicoes { return (tipo: "entidade", nome: s) }
+  // "Brasil. Ministério da Saúde" e "Rio de Janeiro (Estado)" [F07]; "José A. Silva" e "Prof. Ana Silva" são pessoas
+  let ponto = s.match(rx("(\p{L}{4,})\. \p{Lu}"))
+  if "(" in s or ponto != none and lower(ponto.captures.first()) not in ("prof", "profa") { return (tipo: "entidade", nome: s) }
   // "PUC Minas" e "IBGE Educa" começam por sigla
   let (primeira, ..resto) = palavras
   if primeira.match(rx("^\p{Lu}{3,}$")) != none and resto.any(p => p != upper(p)) { return (tipo: "entidade", nome: s) }
-  _pessoa(palavras.last(), palavras.slice(0, -1).join(" "))
+  // "Minas Gerais" também chega aqui: não há como saber, e o quadro de pendências pede para conferir
+  _pessoa(palavras.last(), palavras.slice(0, -1).join(" ")) + (duvida: true)
 }
 
 /// "Silva, Ana and {Ministério da Saúde} and others" -> lista de nomes, cada um com `tipo`

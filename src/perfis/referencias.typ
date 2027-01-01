@@ -7,7 +7,7 @@
 // Para mudar uma referência, comece pela tabela `_modelos`: ela diz que função cuida de cada
 // `@tipo`, e cada função lista os elementos na ordem em que saem.
 
-#import "bib.typ": indice, entrada, nomes, limpa, limpa-endereco, idioma, data-de, data-curta, italico, negrito, endereco, sem-marcas, conteudo, texto-de, re-fasciculo, rx, para-ordenar
+#import "bib.typ": indice, entrada, _campos, nomes, limpa, limpa-endereco, idioma, data-de, data-curta, italico, negrito, endereco, sem-marcas, conteudo, texto-de, re-fasciculo, rx, para-ordenar
 #import "../core/spacing.typ": abnt-leading, abnt-top-edge, abnt-bottom-edge
 #import "../references/ajustes.typ": ajustes-abnt
 
@@ -314,8 +314,8 @@
   )
 }
 
-/// Norma: o número é o título, e o nome dela, o subtítulo (4.1.1).
-#let _norma(r) = {
+// Norma: o número é o título, e o nome dela, o subtítulo (4.1.1).
+#let _numero-no-titulo(r) = {
   let r = r
   if "number" in r and "title" in r and r.number not in r.title {
     r.subtitle = {
@@ -326,7 +326,7 @@
     r.title = r.number
     let _ = r.remove("number")
   }
-  _obra(r)
+  r
 }
 
 /// Capítulo, verbete, faixa: "In:" e a obra inteira (4.3, 4.4, 4.17).
@@ -629,7 +629,7 @@
 /// Que modelo cuida de cada `@tipo`.
 #let _modelos = (
   book: _obra, mvbook: _obra, collection: _obra, mvcollection: _obra, reference: _obra, mvreference: _obra,
-  report: _obra, techreport: _obra, manual: _obra, booklet: _obra, standard: _norma,
+  report: _obra, techreport: _obra, manual: _obra, booklet: _obra, standard: _obra, // standard: ver `_numero-no-titulo`
   inbook: _parte, incollection: _parte, inreference: _parte, bookinbook: _parte, suppbook: _parte, suppcollection: _parte,
   article: _artigo, suppperiodical: _artigo, review: _artigo, periodical: _periodico,
   thesis: _tese, phdthesis: _tese, mastersthesis: _tese, inthesis: _parte-de-tese,
@@ -642,17 +642,31 @@
   artwork: _geral, image: _geral, performance: _geral, letter: _geral, misc: _geral,
 )
 
+/// Modelo desta entrada: o do `@tipo`, a não ser que falte o que ele completa.
+#let _modelo-de(r) = {
+  let modelo = _modelos.at(r.tipo, default: _geral)
+  // Sem o título da obra ou da revista, o modelo não tem o que completar
+  if modelo == _parte and "booktitle" not in r { modelo = _obra }
+  if modelo == _artigo and "journaltitle" not in r { modelo = _geral }
+  if modelo in (_geral, _site) and "booktitle" in r { modelo = _parte }
+  if modelo == _em-evento and "journaltitle" in r { modelo = _artigo }
+  modelo
+}
+
+/// O que vem primeiro na referência: "evento", "autor", "organizador" ou "titulo". A ordem da lista
+/// e a chamada no texto perguntam aqui, para dizerem o mesmo que a referência [F02, C07].
+#let _abre-com(r) = {
+  let modelo = _modelo-de(r)
+  if modelo == _evento-inteiro and _tem-evento(r) { "evento" }
+    else if modelo == _periodico or r.tipo in _audiovisual { "titulo" }
+    else if "author" in r { "autor" }
+    else if "editor" in r and modelo != _parte { "organizador" }
+    else { "titulo" }
+}
+
 /// Texto da referência, com marcas de destaque e ponto final.
 #let _montada(r) = {
-  let s = if "referencia" in r { r.referencia } else { // texto pronto [F43]
-    let modelo = _modelos.at(r.tipo, default: _geral)
-    // Sem o título da obra ou da revista, o modelo não tem o que completar
-    if modelo == _parte and "booktitle" not in r { modelo = _obra }
-    if modelo == _artigo and "journaltitle" not in r { modelo = _geral }
-    if modelo == _geral and "booktitle" in r { modelo = _parte }
-    if modelo == _em-evento and "journaltitle" in r { modelo = _artigo }
-    modelo(r)
-  }
+  let s = if "referencia" in r { r.referencia } else { _modelo-de(r)(r) } // texto pronto [F43]
   let s = s.trim(at: start)
   if _pontuado(s) { s } else { s + "." }
 }
@@ -673,7 +687,7 @@
     complementos: complementos, aberta: e.aberta,
   )
   for (nome, valor) in e.campos {
-    if nome in _de-lado { continue }
+    if nome in _de-lado or nome in r { continue } // `letra`, `chave`... são do registro, e não do .bib
     let limpo = if nome in _de-pessoas { nomes(valor, entidades: e.tipo in _de-governo) }
       else if nome in ("url", "doi", "eprint") { limpa-endereco(valor) }
       else if nome == "urldate" { data-curta(valor) }
@@ -688,7 +702,7 @@
     let evento = _evento-dos-anais(_g(r, if e.tipo == "proceedings" { "title" } else { "booktitle" }))
     if evento != none { r.eventtitle = evento }
   }
-  r
+  if e.tipo == "standard" { _numero-no-titulo(r) } else { r }
 }
 
 // "BRASIL. Ministério da Saúde" -> "Brasil"; "São Paulo (Estado)" -> "São Paulo" [C05];
@@ -730,9 +744,10 @@
 /// - forma: "sobrenome" ou, para desfazer coincidência, "inicial" (Pelicioni, A.), "prenome"
 ///   (Barbosa, Cássio) e "completo" [C08, C09]
 #let _na-chamada(r, forma: "sobrenome") = {
-  let ns = if r.tipo in _audiovisual { none } else { r.at("author", default: _g(r, "editor")) }
-  if ns == none or r.tipo in ("inbook", "incollection", "inreference") and "author" not in r {
-    let s = if _tem-evento(r) and r.tipo in ("proceedings", "mvproceedings") { _entidade-na-chamada(r.eventtitle.split("; ").map(e => _um-evento(e).first()).join("; ")) } else { _titulo-na-chamada(r) }
+  let abre = _abre-com(r)
+  let ns = if abre == "autor" { r.author } else if abre == "organizador" { r.editor }
+  if ns == none {
+    let s = if abre == "evento" { _entidade-na-chamada(r.eventtitle.split("; ").map(e => _um-evento(e).first()).join("; ")) } else { _titulo-na-chamada(r) }
     return (parenteses: s, frase: s, id: s)
   }
   let gente = ns.filter(n => n.tipo != "outros")
@@ -759,8 +774,8 @@
 // BRASIL. Lei nº 9.979 / BRASIL. Lei nº 12.384 / BRASIL. Ministério da Saúde. Guia
 #let _ordem(r) = {
   let elementos = if "referencia" in r and "title" not in r { (r.referencia,) } else {
-    let evento = if r.tipo in ("proceedings", "mvproceedings") { _evento(r) }
-    let autor = if evento != none { (evento,) } else if r.tipo in _audiovisual { () } else if "author" in r {
+    let abre = _abre-com(r)
+    let autor = if abre == "evento" { (_evento(r),) } else if abre == "titulo" { () } else if abre == "autor" {
       // Só a instituição tem partes; "SILVA, A. B." é um elemento só
       (if r.author.first().tipo == "entidade" and r.author.len() == 1 { _responsavel(r, orgao: false).split(". ") } else { (_responsavel(r, orgao: false),) }) + (_g(r, "nameaddon"),)
     } else { (_responsavel(r),) }
@@ -814,6 +829,7 @@
   for (i, r) in rs.enumerate() {
     obras.insert(r.chave, (
       nome: nomes.at(i).parenteses, frase: nomes.at(i).frase,
+      pessoa: nomes.at(i).parenteses + "|" + nomes.at(i).id, // Ana Silva e Bruno Silva não são o mesmo autor
       ano: _com-letra(ano-de(r), r.letra), numero: i + 1, registro: r,
     ))
   }
@@ -834,7 +850,7 @@
   if modelo == none { sem.push("tipo @" + r.tipo + " sem modelo próprio: saiu no formato geral") }
   if r.aberta { sem.push("chave { sem fechar nesta entrada") }
   sem += falta(("title", "eventtitle"), "título (title)")
-  if modelo in (_obra, _norma) { sem += falta(("author", "editor", "title"), "autor (author)") + publicacao }
+  if modelo == _obra { sem += falta(("author", "editor", "title"), "autor (author)") + publicacao }
   else if modelo == _parte { sem += falta(("booktitle",), "título da obra (booktitle)") + if "url" in r { () } else { publicacao + falta(("pages", "chapter"), "páginas (pages)") } }
   else if modelo == _artigo { sem += falta(("journaltitle",), "nome da revista (journaltitle)") + falta(("pages", "eid", "url", "doi", "note"), "páginas (pages)") }
   else if modelo in (_tese, _parte-de-tese) {
@@ -849,6 +865,9 @@
     let pede = "title" in r and r.title.match(rx("^(?i)(?:lei|decreto|medida|emenda|portaria|resolução|projeto|instrução|deliberação|circular)\b")) != none
     if pede and "ementa" not in r and "titleaddon" not in r and _epigrafe-e-ementa(r.title).last() == none { sem.push("ementa (titleaddon)") }
     if "journaltitle" not in r { sem += publicacao }
+  }
+  for n in (r.at("author", default: ()) + r.at("editor", default: ())).filter(n => "duvida" in n) {
+    sem.push("confira o nome " + n.nome + " " + n.sobrenome + ": pessoa é {Sobrenome, Nome}; instituição, {{Nome}}")
   }
   if r.data == none and modelo != _patente and _data(r) != none { sem.push("ano (date)") }
   if "url" in r and "urldate" not in r { sem.push("data de acesso (urldate)") }
@@ -879,9 +898,10 @@
   todas.map(c => str(c.key)).dedup()
 }
 
-// Estilo mínimo para a bibliografia do Typst, que fica escondida.
+// Estilo mínimo para a bibliografia do Typst, que fica escondida. O texto da citação só aparece se
+// faltar `#show: puc`.
 #let _estilo-vazio = bytes(
-  "<style xmlns=\"http://purl.org/net/xbiblio/csl\" class=\"in-text\" version=\"1.0\"><info><title>puc</title><id>puc</id><updated>2026-01-01T00:00:00+00:00</updated></info><citation><layout><text value=\"x\"/></layout></citation><bibliography><layout><text value=\"x\"/></layout></bibliography></style>",
+  "<style xmlns=\"http://purl.org/net/xbiblio/csl\" class=\"in-text\" version=\"1.0\"><info><title>puc</title><id>puc</id><updated>2026-01-01T00:00:00+00:00</updated></info><citation><layout><text value=\"[falta #show: puc]\"/></layout></citation><bibliography><layout><text value=\"x\"/></layout></bibliography></style>",
 )
 
 // Quem conhece as chaves do `@chave` é a `bibliography` do Typst: sem ela, `@silva2020` daria
@@ -903,7 +923,7 @@
   width: 100%, above: abnt-leading(2), below: abnt-leading(2), inset: 8pt, stroke: 1pt + red, breakable: true,
   {
     set text(size: 10pt)
-    [*Pendências das referências.* Este quadro some quando os dados forem completados no .bib. Na versão final, `#show: puc.with(pendencias: false)` o esconde.]
+    [*Pendências das referências.* Este quadro some quando os dados forem completados no .bib. Na versão final, esconda-o com `pendencias: false` no `puc.with(...)` que já está no começo do arquivo.]
     for (quem, o-que) in linhas { block(above: 6pt, below: 0pt, [#raw(quem): #o-que]) }
   },
 )
@@ -927,6 +947,10 @@
 #let referencias(
   ..arquivos, titulo: "REFERÊNCIAS", completa: false, itens: none, pendencias: auto, complementos: false,
 ) = {
+  assert(
+    arquivos.named().len() == 0,
+    message: "referencias(): não existe a opção " + arquivos.named().keys().join(", ") + "; use titulo, completa, itens, pendencias ou complementos",
+  )
   let arquivos = arquivos.pos().flatten().filter(a => a != none).map(a => if type(a) == bytes { str(a) } else { a })
   assert(arquivos.len() > 0, message: "referencias(): informe o arquivo, como em referencias(read(\"referencias.bib\"))")
   for a in arquivos {
@@ -941,7 +965,8 @@
   let consulta = (chaves, numerica) => _obras(
     ind, chaves + a-mais.filter(k => k not in chaves), numerica: numerica, completa: completa, complementos: complementos,
   )
-  _consulta.update(_ => consulta)
+  // Com mais de uma lista, as obras se somam: a segunda não pode apagar as da primeira
+  _consulta.update(antes => if antes == none { consulta } else { (chaves, numerica) => antes(chaves, numerica) + consulta(chaves, numerica) })
 
   heading(level: 1, numbering: none, titulo)
   {
@@ -977,6 +1002,14 @@
       if if pendencias == auto { _pendencias.final() } else { pendencias } {
         let linhas = obras.pairs().map(((chave, o)) => (chave, _faltas(o.registro).join("; ", default: ""))).filter(x => x.last() != "")
         linhas += ind.repetidas.dedup().map(k => (k, "chave repetida no mesmo .bib: vale a primeira entrada"))
+        for chave in ind.ordem {
+          let partes = ind.entradas.at(chave).filter(e => e.tipo != "complemento")
+          if partes.len() == 0 { linhas.push((chave, "@complemento sem a fonte original: confira a chave")) }
+          if partes.len() > 1 {
+            let titulos = partes.map(e => para-ordenar(limpa(_campos(e.corpo, macros: ind.macros).campos.at("title", default: "")))).filter(t => t != "")
+            if titulos.dedup().len() > 1 { linhas.push((chave, "a mesma chave em dois arquivos, com títulos diferentes: se são duas obras, troque uma das chaves; se é correção, use @complemento")) }
+          }
+        }
         // O sistema numérico não convive com notas (NBR 10520, 6.2.2)
         if numerica and query(footnote).any(n => n.numbering not in ("*",)) {
           linhas.push(("notas de rodapé", "o sistema numérico não pode ser usado junto com notas (NBR 10520, 6.2.2)"))

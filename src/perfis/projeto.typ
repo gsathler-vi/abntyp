@@ -6,7 +6,7 @@
 #import "../core/metadata.typ" as _meta
 #import "../templates/thesis.typ": normas-abnt
 #import "../templates/research-project.typ" as _projeto
-#import "comum.typ": moeda, aplica-perfil
+#import "comum.typ": moeda, aplica-perfil, _enumeracao
 #import "elementos.typ": capa, folha-rosto, glossario
 #import "referencias.typ": referencias
 
@@ -41,6 +41,7 @@
     fonte: fonte, frente-verso: frente-verso, paginacao: paginacao, pagina-inicial: pagina-inicial,
     enumeracao: enumeracao, reiniciar-notas: reiniciar-notas,
   )
+  _enumeracao.update(enumeracao)
   body
   if (arquivo-bibliografia, glossario, apendices, anexos, indice).any(x => x != none) {
     show: aplica-perfil.with(documento: "projeto", enumeracao: enumeracao)

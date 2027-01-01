@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pdfplumber
 
+sys.dont_write_bytecode = True  # sem a pasta __pycache__, que o atualizar-abntyp.sh tomaria por mudança sua
 import referencias
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
